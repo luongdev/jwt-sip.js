@@ -1,0 +1,72 @@
+SipJS SDK Custom License
+
+Copyright (c) 2025 SipJS SDK Project
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. DEFINITIONS
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by this document.
+
+"Software" shall mean the SipJS SDK and all associated documentation, source code, and binary distributions.
+
+"OmiCX Platform" shall mean the OmiCX customer experience platform and its associated services.
+
+"Educational/Testing Environment" shall mean any non-commercial use for educational purposes, research, development testing, or personal learning.
+
+"Commercial Use" shall mean any use of the Software in a commercial environment, for commercial purposes, or in connection with commercial activities that generate revenue or provide commercial advantage.
+
+2. GRANT OF LICENSE
+
+Subject to the terms and conditions of this License, the copyright holder hereby grants you a limited license to use the Software under the following conditions:
+
+a) FREE USE PERMITTED FOR:
+   - Use within the OmiCX Platform and its associated services
+   - Educational and academic purposes
+   - Testing and development environments
+   - Personal learning and research
+   - Non-commercial open source projects
+
+b) COMMERCIAL USE RESTRICTIONS:
+   - Any Commercial Use of this Software requires a separate commercial license
+   - Commercial licenses must be obtained from: luongld.it@gmail.com
+   - Commercial Use without a valid license is strictly prohibited
+
+3. CONDITIONS AND LIMITATIONS
+
+a) You may not use the Software for Commercial Use without obtaining a commercial license from luongld.it@gmail.com
+
+b) You may modify and distribute the Software for permitted uses under Section 2(a), provided that:
+   - This license notice is included in all copies or substantial portions of the Software
+   - Any modifications are clearly marked as such
+   - The same license terms apply to any derivative works
+
+c) The Software is provided "AS IS", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose and noninfringement.
+
+4. COMMERCIAL LICENSE INQUIRIES
+
+For commercial licensing inquiries, please contact:
+Email: luongld.it@gmail.com
+Subject: SipJS SDK Commercial License Request
+
+Commercial licenses may include:
+- Extended support and maintenance
+- Custom development and integration services
+- Enterprise-grade service level agreements
+- Removal of attribution requirements
+
+5. TERMINATION
+
+This License and the rights granted hereunder will terminate automatically if you fail to comply with the terms herein. Upon termination, you must cease all use of the Software and destroy all copies in your possession.
+
+6. DISCLAIMER OF WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. LIMITATION OF LIABILITY
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---
+
+For questions about this license, please contact: luongld.it@gmail.com
