@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CallSDK Config Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .hidden {
+            display: none;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>CallSDK Configuration Test</h1>
+        
+        <form id="configForm">
+            <div class="form-group">
+                <label for="serverUrl">Server URL *</label>
+                <input type="text" id="serverUrl" placeholder="ws://localhost:7080 or wss://example.com:443" value="ws://160.30.113.9:7080">
+            </div>
+            
+            <div class="form-group">
+                <label for="appId">App ID *</label>
+                <input type="text" id="appId" placeholder="your-app-id" value="auth-service-client">
+            </div>
+            
+            <div class="form-group">
+                <label for="secret">Secret *</label>
+                <input type="password" id="secret" placeholder="your-secret-key" value="test-secret-123">
+            </div>
+            
+            <div class="form-group">
+                <label for="logLevel">Log Level</label>
+                <select id="logLevel">
+                    <option value="">Default</option>
+                    <option value="debug">Debug</option>
+                    <option value="info">Info</option>
+                    <option value="warn" selected>Warn</option>
+                    <option value="error">Error</option>
+                </select>
+            </div>
+            
+            <button type="button" onclick="validateConfig()">Validate Config</button>
+            <button type="button" onclick="initializeSDK()">Initialize SDK</button>
+            <button type="button" onclick="getSDKState()">Get SDK State</button>
+            <button type="button" onclick="clearResults()">Clear Results</button>
+        </form>
+        
+        <div id="results"></div>
+        
+        <div class="status">
+            <h3>SDK Status</h3>
+            <div id="sdkStatus">Not initialized</div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import our SDK (will be built by Vite)
+        import { CallSDK } from '../dist/index.es.js';
+        
+        let sdkInstance = null;
+        
+        // Make functions available globally
+        window.validateConfig = validateConfig;
+        window.initializeSDK = initializeSDK;
+        window.getSDKState = getSDKState;
+        window.clearResults = clearResults;
+        
+        function getConfigFromForm() {
+            const config = {
+                serverUrl: document.getElementById('serverUrl').value.trim(),
+                appId: document.getElementById('appId').value.trim(),
+                secret: document.getElementById('secret').value.trim()
+            };
+            
+            const logLevel = document.getElementById('logLevel').value;
+            if (logLevel) {
+                config.logLevel = logLevel;
+            }
+            
+            return config;
+        }
+        
+        function displayResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${type}`;
+            div.innerHTML = `<strong>${new Date().toLocaleTimeString()}</strong><br>${message}`;
+            results.appendChild(div);
+            results.scrollTop = results.scrollHeight;
+        }
+        
+        function validateConfig() {
+            try {
+                const config = getConfigFromForm();
+                displayResult(`Validating config: ${JSON.stringify(config, null, 2)}`, 'info');
+                
+                // Test validation by trying to create SDK instance
+                try {
+                    CallSDK.getInstance(config);
+                    displayResult('✅ Configuration is valid!', 'success');
+                } catch (error) {
+                    displayResult(`❌ Configuration validation failed: ${error.message}`, 'error');
+                }
+                
+
+            } catch (error) {
+                displayResult(`Error during validation: ${error.message}`, 'error');
+            }
+        }
+        
+        function initializeSDK() {
+            try {
+                const config = getConfigFromForm();
+                displayResult(`Initializing SDK with config...`, 'info');
+                
+                sdkInstance = CallSDK.getInstance(config);
+                displayResult('✅ SDK initialized successfully!', 'success');
+                updateSDKStatus();
+                
+            } catch (error) {
+                displayResult(`❌ SDK initialization failed: ${error.message}`, 'error');
+            }
+        }
+        
+        function getSDKState() {
+            try {
+                if (!sdkInstance) {
+                    displayResult('SDK not initialized yet', 'error');
+                    return;
+                }
+                
+                const state = sdkInstance.getState();
+                const config = sdkInstance.getConfig();
+                
+                displayResult(`SDK State:\n${JSON.stringify(state, null, 2)}\n\nConfig:\n${JSON.stringify(config, null, 2)}`, 'info');
+                updateSDKStatus();
+                
+            } catch (error) {
+                displayResult(`Error getting SDK state: ${error.message}`, 'error');
+            }
+        }
+        
+        function updateSDKStatus() {
+            const statusDiv = document.getElementById('sdkStatus');
+            if (sdkInstance) {
+                const state = sdkInstance.getState();
+                statusDiv.innerHTML = `
+                    <strong>Initialized:</strong> ${state.isInitialized}<br>
+                    <strong>Registered:</strong> ${state.isRegistered}<br>
+                    <strong>Registration State:</strong> ${state.registrationState}<br>
+                    <strong>Current Call:</strong> ${state.currentCall || 'None'}
+                `;
+            } else {
+                statusDiv.innerHTML = 'Not initialized';
+            }
+        }
+        
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        // Test singleton behavior
+        window.testSingleton = function() {
+            try {
+                const config = getConfigFromForm();
+                const instance1 = CallSDK.getInstance(config);
+                const instance2 = CallSDK.getInstance();
+                
+                const isSame = instance1 === instance2;
+                displayResult(`Singleton test: ${isSame ? '✅ Same instance' : '❌ Different instances'}`, isSame ? 'success' : 'error');
+                
+            } catch (error) {
+                displayResult(`Singleton test error: ${error.message}`, 'error');
+            }
+        };
+        
+        // Initialize page
+        displayResult('Config test page loaded. Fill in the form and test the configuration.', 'info');
+    </script>
+</body>
+</html>

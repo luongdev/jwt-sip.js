@@ -2,20 +2,20 @@
 
 ## Phase 1: Core Foundation (Immediately Testable)
 
-- [ ] 1. Set up project structure and basic configuration
+- [x] 1. Set up project structure and basic configuration
   - Create TypeScript project with Vite build system
   - Install SIP.js, UUID, and JOSE dependencies
   - Set up basic tsconfig.json and package.json
   - Create src/ directory structure
   - _Requirements: 1.1, 1.2_
 
-- [ ] 1.1 Create basic CallSDKConfig interface and validation
+- [x] 1.1 Create basic CallSDKConfig interface and validation
   - Define CallSDKConfig interface (serverUrl, appId, secret, logLevel)
   - Implement basic config validation function
   - Create simple config manager class
   - _Requirements: 1.7_
 
-- [ ] 1.2 Create example GUI for config testing
+- [x] 1.2 Create example GUI for config testing
   - Create examples/config-test.html
   - Simple form to input config parameters
   - Test config validation with immediate feedback

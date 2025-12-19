@@ -4,7 +4,7 @@ export default defineConfig({
   build: {
     lib: {
       entry: 'src/index.ts',
-      name: 'SipJsSDK',
+      name: 'CallSDK',
       fileName: (format) => `index.${format}.js`,
       formats: ['es', 'umd']
     },
@@ -23,6 +23,6 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    open: true
+    host: '0.0.0.0',
   }
 })
