@@ -1,12 +1,17 @@
 import { UserAgent, Inviter, InviterOptions } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
-import type { MakeCallOptions, CallSession } from './types';
+import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData } from './types';
 import { CallState } from './enums';
+import { EventEmitter } from './event-emitter';
 
-export class CallManager {
+export class CallManager extends EventEmitter {
   private userAgent: UserAgent | null = null;
   private currentCall: CallSession | null = null;
   private defaultCallHeaders: string[] = [];
+
+  constructor() {
+    super();
+  }
 
   setUserAgent(userAgent: UserAgent): void {
     this.userAgent = userAgent;
@@ -56,6 +61,14 @@ export class CallManager {
 
     this.currentCall = callSession;
 
+    const eventData: CallCreatedEventData = {
+      callId,
+      targetUri,
+      direction: 'outbound',
+      timestamp: Date.now()
+    };
+    this.emit('callCreated', eventData);
+
     try {
       const inviter = new Inviter(this.userAgent, targetURI, inviterOptions);
       this.setupInviterEventHandlers(inviter, callSession);
@@ -63,6 +76,13 @@ export class CallManager {
       return callSession;
     } catch (error) {
       this.currentCall = null;
+      const failedEventData: CallFailedEventData = {
+        callId,
+        targetUri,
+        timestamp: Date.now(),
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+      this.emit('callFailed', failedEventData);
       throw error;
     }
   }
@@ -102,14 +122,34 @@ export class CallManager {
       switch (state) {
         case 'Establishing':
           callSession.state = CallState.Ringing;
+          this.emit('callRinging', {
+            callId: callSession.callId,
+            targetUri: callSession.targetUri,
+            timestamp: Date.now()
+          });
           break;
         case 'Established':
           callSession.state = CallState.Answered;
           callSession.answerTime = Date.now();
+          this.emit('callAnswered', {
+            callId: callSession.callId,
+            targetUri: callSession.targetUri,
+            timestamp: Date.now()
+          });
           break;
         case 'Terminated':
           callSession.state = CallState.Ended;
           callSession.endTime = Date.now();
+          const duration = callSession.answerTime ? 
+            callSession.endTime - callSession.answerTime : undefined;
+          
+          const endedEventData: CallEndedEventData = {
+            callId: callSession.callId,
+            targetUri: callSession.targetUri,
+            timestamp: Date.now(),
+            duration
+          };
+          this.emit('callEnded', endedEventData);
           this.currentCall = null;
           break;
       }

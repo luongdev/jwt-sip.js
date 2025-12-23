@@ -111,26 +111,26 @@
 
 ## Phase 5: Event System (Testable After Phase 4)
 
-- [ ] 5. Implement event emitter system
+- [x] 5. Implement event emitter system
   - Create EventEmitter class
   - Add on(), off(), emit() methods
   - Implement event listener management
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 5.1 Implement call events
+- [x] 5.1 Implement call events
   - Add callCreated, callRinging, callAnswered events
   - Add callEnded, callFailed events with proper data
   - Integrate events with call state changes
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 5.2 Create example GUI for event testing
+- [x] 5.2 Create example GUI for event testing
   - Create examples/events-test.html
   - Event log display
   - Real-time event monitoring
   - Event subscription/unsubscription testing
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
 
-- [ ] 5.3 Update memories bank for event system
+- [x] 5.3 Update memories bank for event system
   - Write memories_bank/task-005-event-system.md
   - Document event architecture and emitter implementation
   - Record event types, data structures, and listener management

@@ -45,3 +45,23 @@ export interface JwtPayload {
 export interface RegistrationOptions {
   expires?: number;
 }
+
+export interface CallEventData {
+  callId: string;
+  targetUri?: string;
+  timestamp: number;
+}
+
+export interface CallCreatedEventData extends CallEventData {
+  direction: 'inbound' | 'outbound';
+}
+
+export interface CallEndedEventData extends CallEventData {
+  reason?: string;
+  duration?: number;
+}
+
+export interface CallFailedEventData extends CallEventData {
+  error: string;
+  statusCode?: number;
+}

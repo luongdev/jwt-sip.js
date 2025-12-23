@@ -1,10 +1,11 @@
-import type { CallSDKConfig, MakeCallOptions, CallSession, SdkState } from './types';
+import type { CallSDKConfig, MakeCallOptions, CallSession, SdkState, RegistrationOptions } from './types';
 import { ConfigManager } from './config-manager';
 import { RegistrationManager } from './registration-manager';
 import { CallManager } from './call-manager';
+import { EventEmitter } from './event-emitter';
 import { UserAgent } from 'sip.js';
 
-export class CallSDK {
+export class CallSDK extends EventEmitter {
   private static instance: CallSDK | null = null;
   private configManager: ConfigManager;
   private registrationManager: RegistrationManager;
@@ -13,12 +14,13 @@ export class CallSDK {
   private isInitialized = false;
 
   private constructor() {
+    super();
     this.configManager = new ConfigManager();
     this.registrationManager = new RegistrationManager();
     this.callManager = new CallManager();
   }
 
-  static getInstance(config?: CallSDKConfig): CallSDK {
+  static getInstance(config?: CallSDKConfig, registrationOptions?: RegistrationOptions): CallSDK {
     if (!CallSDK.instance) {
       CallSDK.instance = new CallSDK();
     }
@@ -28,6 +30,11 @@ export class CallSDK {
       if (!validation.isValid) {
         throw new Error(`Invalid configuration: ${validation.errors.join(', ')}`);
       }
+      
+      this.registrationManager = new RegistrationManager(undefined, registrationOptions);
+      this.callManager = new CallManager();
+      
+      this.setupEventForwarding();
       
       CallSDK.instance.initializeUserAgent(config);
       CallSDK.instance.isInitialized = true;
@@ -83,6 +90,14 @@ export class CallSDK {
 
   getConfig(): CallSDKConfig | null {
     return this.configManager.getConfig();
+  }
+
+  private setupEventForwarding(): void {
+    this.callManager.on('callCreated', (data) => this.emit('callCreated', data));
+    this.callManager.on('callRinging', (data) => this.emit('callRinging', data));
+    this.callManager.on('callAnswered', (data) => this.emit('callAnswered', data));
+    this.callManager.on('callEnded', (data) => this.emit('callEnded', data));
+    this.callManager.on('callFailed', (data) => this.emit('callFailed', data));
   }
 
   private initializeUserAgent(config: CallSDKConfig): void {
