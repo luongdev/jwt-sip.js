@@ -49,12 +49,13 @@ export class CallManager extends EventEmitter {
       params: { callId }
     } as InviterOptions;
 
+    const timeNow = Date.now();
     const callSession: CallSession = {
       callId,
       targetUri,
       state: CallState.Created,
       direction: 'outbound',
-      startTime: Date.now(),
+      startTime: timeNow,
       isMuted: false,
       isHeld: false
     };
@@ -65,7 +66,7 @@ export class CallManager extends EventEmitter {
       callId,
       targetUri,
       direction: 'outbound',
-      timestamp: Date.now()
+      timestamp: timeNow,
     };
     this.emit('callCreated', eventData);
 

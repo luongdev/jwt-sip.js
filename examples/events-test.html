@@ -178,9 +178,9 @@
         </div>
     </div>
 
-    <script type="module">
-        import { CallSDK } from '../dist/index.es.js';
-        
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sip.js/0.20.0/sip-0.20.0.js" integrity="sha512-SsJNFkNGQaUEGHT6BPGxT5LIcoWxdui+AnC33nUvVNI5kSBOWVnIDangY+9Wyny3gzJZOJuDmWMetoI2nSODgA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="../dist/index.umd.js"></script>
+    <script>
         let sdk = null;
         let eventListeners = {};
         let eventCount = 0;
@@ -193,7 +193,7 @@
 
             try {
                 const config = { serverUrl, appId, secret, logLevel: 'info' };
-                sdk = CallSDK.getInstance(config);
+                sdk = CallSDK.CallSDK.getInstance(config);
                 
                 status.innerHTML = '<div class="status success">SDK initialized successfully!</div>';
                 updateListenerCounts();

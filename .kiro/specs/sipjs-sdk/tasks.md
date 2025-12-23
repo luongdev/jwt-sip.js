@@ -80,7 +80,7 @@
 
 ## Phase 4: Call Management Foundation (Testable After Phase 3)
 
-- [ ] 4. Implement basic call manager
+- [x] 4. Implement basic call manager
   - Create CallManager class
   - Implement makeCall() with custom Call-ID support
   - Add UUID v7 generation for Call-IDs

@@ -31,10 +31,10 @@ export class CallSDK extends EventEmitter {
         throw new Error(`Invalid configuration: ${validation.errors.join(', ')}`);
       }
       
-      this.registrationManager = new RegistrationManager(undefined, registrationOptions);
-      this.callManager = new CallManager();
+      CallSDK.instance.registrationManager = new RegistrationManager(undefined, registrationOptions);
+      CallSDK.instance.callManager = new CallManager();
       
-      this.setupEventForwarding();
+      CallSDK.instance.setupEventForwarding();
       
       CallSDK.instance.initializeUserAgent(config);
       CallSDK.instance.isInitialized = true;
@@ -117,7 +117,7 @@ export class CallSDK extends EventEmitter {
           onDisconnect: (error?: Error) => {
             console.log('UserAgent disconnected', error);
           }
-        }
+        },
       });
 
       this.registrationManager.setUserAgent(this.userAgent);

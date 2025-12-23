@@ -2,6 +2,7 @@ import { UserAgent, Registerer, RegistererOptions } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
 import { RegistrationState } from './enums';
 import type { JwtPayload, RegistrationOptions } from './types';
+import { TokenDigestAuth } from './token-digest-auth';
 
 export class RegistrationManager {
   private userAgent: UserAgent | null = null;
@@ -44,9 +45,7 @@ export class RegistrationManager {
       this.currentDomain = domain;
       this.currentToken = token;
 
-      this.updateConfigs();
-      this.updateRegistrationHeaders(token);
-      
+      this.updateConfigs();      
       this.registrationState = RegistrationState.Registering;
 
       const sipUri = UserAgent.makeURI(`sip:${extension}@${domain}`);
@@ -66,8 +65,6 @@ export class RegistrationManager {
       } as RegistererOptions;
 
       this.registerer = new Registerer(this.userAgent, registererOptions);
-
-
       this.setupRegistererEventHandlers();
 
       await this.registerer.register();
@@ -102,7 +99,6 @@ export class RegistrationManager {
     }
 
     this.currentToken = token;
-    this.updateRegistrationHeaders(token);
 
     if (this.registerer && this.isRegistered()) {      
       this.registerer.register().catch(error => {
@@ -129,17 +125,6 @@ export class RegistrationManager {
     };
   }
 
-  private updateRegistrationHeaders(token: string): void {
-    const tokenHeader = `X-Token: ${token}`;
-    const tokenIndex = this.registrationHeaders.findIndex(h => h.startsWith('X-Token:'));
-    
-    if (tokenIndex >= 0) {
-      this.registrationHeaders[tokenIndex] = tokenHeader;
-    } else {
-      this.registrationHeaders.push(tokenHeader);
-    }
-  }
-
   private updateConfigs(extension?: string, domain?: string, token?: string): void {
     if (!this.userAgent) {
       return;
@@ -161,6 +146,12 @@ export class RegistrationManager {
         this.userAgent['userAgentCore']['configuration'].contact.uri = ruri!;
         this.userAgent['userAgentCore']['configuration'].viaHost = this.currentDomain!;
       }
+
+      // @ts-ignore
+      const coreConfig = this.userAgent['userAgentCore']?.['configuration'] as any;
+      // @ts-ignore
+      // HACK Authenticate using JWT
+      coreConfig.authenticationFactory = () => new TokenDigestAuth(this.userAgent, () => this.currentToken);
     }
   }
 
