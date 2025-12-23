@@ -21,7 +21,7 @@
   - Test config validation with immediate feedback
   - _Requirements: 1.7_
 
-- [ ] 1.3 Update memories bank for config foundation
+- [x] 1.3 Update memories bank for config foundation
   - Write memories_bank/task-001-config-foundation.md
   - Document config validation implementation details
   - Record key decisions about config structure and validation
@@ -30,19 +30,19 @@
 
 ## Phase 2: Singleton SDK Core (Testable After Phase 1)
 
-- [ ] 2. Implement CallSDK singleton pattern
+- [x] 2. Implement CallSDK singleton pattern
   - Create CallSDK main class with singleton pattern
   - Implement getInstance() method with config validation
   - Add basic state management (isInitialized)
   - _Requirements: 1.6_
 
-- [ ] 2.1 Create example GUI for SDK initialization
+- [x] 2.1 Create example GUI for SDK initialization
   - Create examples/sdk-init.html
   - Test singleton behavior with multiple getInstance() calls
   - Display SDK state and configuration
   - _Requirements: 1.6_
 
-- [ ] 2.2 Update memories bank for singleton implementation
+- [x] 2.2 Update memories bank for singleton implementation
   - Write memories_bank/task-002-singleton-sdk.md
   - Document singleton pattern implementation details
   - Record getInstance() behavior and state management
@@ -51,27 +51,27 @@
 
 ## Phase 3: Registration Foundation (Testable After Phase 2)
 
-- [ ] 3. Implement basic registration manager
+- [x] 3. Implement basic registration manager
   - Create RegistrationManager class
   - Implement register() method with extension, domain, token parameters
   - Add registration state tracking (unregistered, registering, registered, failed)
   - Use reference-based header management for dynamic token updates
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-- [ ] 3.1 Implement updateToken() functionality
+- [x] 3.1 Implement updateToken() functionality
   - Add updateToken() method to RegistrationManager
   - Use array reference updates for seamless token refresh
   - Implement automatic re-registration with new token
   - _Requirements: 2.7_
 
-- [ ] 3.2 Create example GUI for registration testing
+- [x] 3.2 Create example GUI for registration testing
   - Create examples/registration-test.html
   - Form inputs for extension, domain, token
   - Registration status display
   - Token update functionality with immediate testing
   - _Requirements: 2.1, 2.7_
 
-- [ ] 3.3 Update memories bank for registration implementation
+- [x] 3.3 Update memories bank for registration implementation
   - Write memories_bank/task-003-registration-manager.md
   - Document registration flow and parameter passing mechanisms
   - Record token update mechanism using array references
@@ -87,14 +87,14 @@
   - Implement basic call state tracking
   - _Requirements: 3.1, 3.3, 3.4_
 
-- [ ] 4.1 Implement call headers management
+- [x] 4.1 Implement call headers management
   - Add support for DID header (X-DID)
   - Add support for trace timestamp (X-TS)
   - Add support for business variables as custom headers
   - Use reference-based header arrays for dynamic updates
   - _Requirements: 3.5, 3.6, 3.8_
 
-- [ ] 4.2 Create example GUI for call testing
+- [x] 4.2 Create example GUI for call testing
   - Create examples/call-test.html
   - Form for target URI and call options
   - Call-ID display and custom Call-ID input

@@ -9,7 +9,7 @@ export default defineConfig({
       formats: ['es', 'umd']
     },
     rollupOptions: {
-      external: ['sip.js', 'uuid', 'jose'],
+      external: ['sip.js', 'jose'],
       output: {
         globals: {
           'sip.js': 'SIP',

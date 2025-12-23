@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call SDK - Call Testing</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sip.js/0.20.0/sip-0.20.0.js" integrity="sha512-SsJNFkNGQaUEGHT6BPGxT5LIcoWxdui+AnC33nUvVNI5kSBOWVnIDangY+9Wyny3gzJZOJuDmWMetoI2nSODgA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .call-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        .business-vars {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Call SDK - Call Testing</h1>
+    
+    <div class="container">
+        <h2>SDK Configuration</h2>
+        <div class="form-group">
+            <label for="serverUrl">Server URL:</label>
+            <input type="text" id="serverUrl" placeholder="wss://your-sip-server.com" value="ws://160.30.113.9:7080">
+        </div>
+        <div class="form-group">
+            <label for="appId">App ID:</label>
+            <input type="text" id="appId" placeholder="your-app-id" value="demo-app">
+        </div>
+        <div class="form-group">
+            <label for="secret">Secret:</label>
+            <input type="password" id="secret" placeholder="your-secret" value="demo-secret">
+        </div>
+        <div class="form-group">
+            <label for="logLevel">Log Level:</label>
+            <select id="logLevel">
+                <option value="warn">Warn</option>
+                <option value="debug">Debug</option>
+                <option value="info">Info</option>
+                <option value="error">Error</option>
+            </select>
+        </div>
+        <button onclick="initializeSDK()">Initialize SDK</button>
+        <div id="initStatus"></div>
+    </div>
+
+    <div class="container">
+        <h2>Registration</h2>
+        <div class="form-group">
+            <label for="extension">Extension:</label>
+            <input type="text" id="extension" placeholder="1001" value="1001">
+        </div>
+        <div class="form-group">
+            <label for="domain">Domain:</label>
+            <input type="text" id="domain" placeholder="example.com" value="160.30.113.9">
+        </div>
+        <div class="form-group">
+            <label for="token">JWT Token:</label>
+            <textarea id="token" rows="3" placeholder="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...">demo-jwt-token</textarea>
+        </div>
+        <button onclick="register()" id="registerBtn" disabled>Register</button>
+        <button onclick="unregister()" id="unregisterBtn" disabled>Unregister</button>
+        <div id="regStatus"></div>
+    </div>
+
+    <div class="container">
+        <h2>Make Call</h2>
+        <div class="form-group">
+            <label for="targetUri">Target URI:</label>
+            <input type="text" id="targetUri" placeholder="sip:1002@example.com or +1234567890" value="sip:1002@160.30.113.9">
+        </div>
+        <div class="form-group">
+            <label for="customCallId">Custom Call-ID (optional):</label>
+            <input type="text" id="customCallId" placeholder="Leave empty for auto-generated">
+        </div>
+        <div class="form-group">
+            <label for="did">DID (optional):</label>
+            <input type="text" id="did" placeholder="Direct Inward Dialing number">
+        </div>
+        <div class="form-group">
+            <label>
+                <input type="checkbox" id="trace"> Enable Trace (X-TS header)
+            </label>
+        </div>
+        <div class="form-group">
+            <label>Business Variables (max 5):</label>
+            <div class="business-vars">
+                <input type="text" id="bvar1Key" placeholder="Key 1">
+                <input type="text" id="bvar1Val" placeholder="Value 1">
+                <input type="text" id="bvar2Key" placeholder="Key 2">
+                <input type="text" id="bvar2Val" placeholder="Value 2">
+                <input type="text" id="bvar3Key" placeholder="Key 3">
+                <input type="text" id="bvar3Val" placeholder="Value 3">
+                <input type="text" id="bvar4Key" placeholder="Key 4">
+                <input type="text" id="bvar4Val" placeholder="Value 4">
+                <input type="text" id="bvar5Key" placeholder="Key 5">
+                <input type="text" id="bvar5Val" placeholder="Value 5">
+            </div>
+        </div>
+        <button onclick="makeCall()" id="makeCallBtn" disabled>Make Call</button>
+        <div id="callStatus"></div>
+    </div>
+
+    <div class="container">
+        <h2>Current Call Information</h2>
+        <div id="callInfo" class="call-info">
+            <p>No active call</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>SDK State</h2>
+        <button onclick="refreshState()">Refresh State</button>
+        <div id="sdkState" class="call-info">
+            <p>SDK not initialized</p>
+        </div>
+    </div>
+
+    <script src="../dist/index.umd.js"></script>
+    <script>
+        let sdk = null;
+        
+        async function initializeSDK() {
+            try {
+                const config = {
+                    serverUrl: document.getElementById('serverUrl').value,
+                    appId: document.getElementById('appId').value,
+                    secret: document.getElementById('secret').value,
+                    logLevel: document.getElementById('logLevel').value
+                };
+                
+                sdk = CallSDK.CallSDK.getInstance(config);
+                showStatus('initStatus', 'SDK initialized successfully', 'success');
+                document.getElementById('registerBtn').disabled = false;
+                refreshState();
+            } catch (error) {
+                showStatus('initStatus', `Failed to initialize SDK: ${error.message}`, 'error');
+            }
+        }
+        
+        async function register() {
+            if (!sdk) {
+                showStatus('regStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                const extension = document.getElementById('extension').value;
+                const domain = document.getElementById('domain').value;
+                const token = document.getElementById('token').value;
+                
+                await sdk.register(extension, domain, token);
+                showStatus('regStatus', 'Registration successful', 'success');
+                document.getElementById('registerBtn').disabled = true;
+                document.getElementById('unregisterBtn').disabled = false;
+                document.getElementById('makeCallBtn').disabled = false;
+                refreshState();
+            } catch (error) {
+                showStatus('regStatus', `Registration failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function unregister() {
+            if (!sdk) return;
+            
+            try {
+                await sdk.unregister();
+                showStatus('regStatus', 'Unregistered successfully', 'info');
+                document.getElementById('registerBtn').disabled = false;
+                document.getElementById('unregisterBtn').disabled = true;
+                document.getElementById('makeCallBtn').disabled = true;
+                refreshState();
+            } catch (error) {
+                showStatus('regStatus', `Unregister failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function makeCall() {
+            if (!sdk) {
+                showStatus('callStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                const targetUri = document.getElementById('targetUri').value;
+                const customCallId = document.getElementById('customCallId').value;
+                const did = document.getElementById('did').value;
+                const trace = document.getElementById('trace').checked;
+                
+                const businessVars = {};
+                for (let i = 1; i <= 5; i++) {
+                    const key = document.getElementById(`bvar${i}Key`).value;
+                    const val = document.getElementById(`bvar${i}Val`).value;
+                    if (key && val) {
+                        businessVars[key] = val;
+                    }
+                }
+                
+                const options = {
+                    ...(customCallId && { callId: customCallId }),
+                    ...(did && { did }),
+                    ...(trace && { trace }),
+                    ...(Object.keys(businessVars).length > 0 && { businessVars })
+                };
+                
+                const callSession = await sdk.makeCall(targetUri, options);
+                showStatus('callStatus', `Call initiated successfully. Call-ID: ${callSession.callId}`, 'success');
+                document.getElementById('makeCallBtn').disabled = true;
+                updateCallInfo(callSession);
+                refreshState();
+            } catch (error) {
+                showStatus('callStatus', `Call failed: ${error.message}`, 'error');
+            }
+        }
+        
+        function refreshState() {
+            if (!sdk) {
+                document.getElementById('sdkState').innerHTML = '<p>SDK not initialized</p>';
+                return;
+            }
+            
+            const state = sdk.getState();
+            const stateHtml = `
+                <p><strong>Initialized:</strong> ${state.isInitialized}</p>
+                <p><strong>Registered:</strong> ${state.isRegistered}</p>
+                <p><strong>Registration State:</strong> ${state.registrationState}</p>
+                <p><strong>Current Call:</strong> ${state.currentCall ? 'Active' : 'None'}</p>
+            `;
+            document.getElementById('sdkState').innerHTML = stateHtml;
+            
+            if (state.currentCall) {
+                updateCallInfo(state.currentCall);
+            } else {
+                document.getElementById('callInfo').innerHTML = '<p>No active call</p>';
+                document.getElementById('makeCallBtn').disabled = !state.isRegistered;
+            }
+        }
+        
+        function updateCallInfo(callSession) {
+            const duration = callSession.answerTime ? 
+                Math.floor((Date.now() - callSession.answerTime) / 1000) : 0;
+            
+            const callHtml = `
+                <p><strong>Call-ID:</strong> ${callSession.callId}</p>
+                <p><strong>Target URI:</strong> ${callSession.targetUri}</p>
+                <p><strong>State:</strong> ${callSession.state}</p>
+                <p><strong>Direction:</strong> ${callSession.direction}</p>
+                <p><strong>Start Time:</strong> ${new Date(callSession.startTime).toLocaleTimeString()}</p>
+                ${callSession.answerTime ? `<p><strong>Answer Time:</strong> ${new Date(callSession.answerTime).toLocaleTimeString()}</p>` : ''}
+                ${callSession.answerTime ? `<p><strong>Duration:</strong> ${duration}s</p>` : ''}
+                <p><strong>Muted:</strong> ${callSession.isMuted}</p>
+                <p><strong>Held:</strong> ${callSession.isHeld}</p>
+            `;
+            document.getElementById('callInfo').innerHTML = callHtml;
+        }
+        
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        setInterval(refreshState, 1000);
+    </script>
+</body>
+</html>

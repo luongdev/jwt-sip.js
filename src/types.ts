@@ -28,3 +28,16 @@ export interface ValidationResult {
   isValid: boolean;
   errors: string[];
 }
+
+export interface SdkState {
+  isInitialized: boolean;
+  isRegistered: boolean;
+  currentCall: CallSession | null;
+  registrationState: string;
+}
+
+export interface JwtPayload {
+  exp: number;
+  iat: number;
+  [key: string]: any;
+}
