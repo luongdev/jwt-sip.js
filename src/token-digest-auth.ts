@@ -17,9 +17,7 @@ export class TokenDigestAuth extends DigestAuthentication {
   }
 
   authenticate(request: OutgoingRequestMessage, challenge: any, body?: string): boolean {
-    const token = this._tokenProvider();
-    console.log('No nhay vao day roi: ', { request, challenge, body, token })
-    const tokenHeader = `X-Token: ${token}`;
+    const tokenHeader = `X-Token: ${this._tokenProvider()}`;
     const tokenIndex = request.extraHeaders.findIndex(h => h.startsWith('X-Token:'));
     
     if (tokenIndex >= 0) {

@@ -139,27 +139,27 @@
 
 ## Phase 6: Call Operations (Testable After Phase 5)
 
-- [ ] 6. Implement hangup functionality
+- [x] 6. Implement hangup functionality
   - Add hangup() method to CallManager
   - Handle BYE and CANCEL requests appropriately
   - Emit callEnded events with termination details
   - _Requirements: 9.1, 9.2, 9.3_
 
-- [ ] 6.1 Implement hold/unhold operations
+- [x] 6.1 Implement hold/unhold operations
   - Add hold() and unhold() methods
   - Handle SDP direction changes (sendonly/sendrecv)
   - Add state validation and error handling
   - Emit callHeld and callResumed events
   - _Requirements: 5.1, 5.2, 6.1, 6.2_
 
-- [ ] 6.2 Create example GUI for call operations
+- [x] 6.2 Create example GUI for call operations
   - Create examples/call-operations.html
   - Buttons for hangup, hold, unhold
   - Call state display with operation availability
   - Operation result feedback
   - _Requirements: 5.1, 5.2, 6.1, 6.2, 9.1, 9.2_
 
-- [ ] 6.3 Update memories bank for call operations
+- [x] 6.3 Update memories bank for call operations
   - Write memories_bank/task-006-call-operations.md
   - Document hangup, hold, unhold implementations
   - Record state management and validation logic

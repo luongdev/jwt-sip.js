@@ -79,6 +79,30 @@ export class CallSDK extends EventEmitter {
     return this.callManager.makeCall(targetUri, options);
   }
 
+  async hangup(): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.callManager.hangup();
+  }
+
+  async hold(): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.callManager.hold();
+  }
+
+  async unhold(): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.callManager.unhold();
+  }
+
   getState(): SdkState {
     return {
       isInitialized: this.isInitialized,
@@ -98,6 +122,8 @@ export class CallSDK extends EventEmitter {
     this.callManager.on('callAnswered', (data) => this.emit('callAnswered', data));
     this.callManager.on('callEnded', (data) => this.emit('callEnded', data));
     this.callManager.on('callFailed', (data) => this.emit('callFailed', data));
+    this.callManager.on('callHeld', (data) => this.emit('callHeld', data));
+    this.callManager.on('callResumed', (data) => this.emit('callResumed', data));
   }
 
   private initializeUserAgent(config: CallSDKConfig): void {

@@ -1,17 +1,14 @@
-import { UserAgent, Inviter, InviterOptions } from 'sip.js';
+import { UserAgent, Inviter, InviterOptions, Session, Invitation } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
-import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData } from './types';
+import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData } from './types';
 import { CallState } from './enums';
 import { EventEmitter } from './event-emitter';
 
 export class CallManager extends EventEmitter {
   private userAgent: UserAgent | null = null;
   private currentCall: CallSession | null = null;
+  private currentSession: Session | null = null;
   private defaultCallHeaders: string[] = [];
-
-  constructor() {
-    super();
-  }
 
   setUserAgent(userAgent: UserAgent): void {
     this.userAgent = userAgent;
@@ -72,6 +69,7 @@ export class CallManager extends EventEmitter {
 
     try {
       const inviter = new Inviter(this.userAgent, targetURI, inviterOptions);
+      this.currentSession = inviter;
       this.setupInviterEventHandlers(inviter, callSession);
       await inviter.invite();
       return callSession;
@@ -90,6 +88,112 @@ export class CallManager extends EventEmitter {
 
   getCurrentCall(): CallSession | null {
     return this.currentCall;
+  }
+
+  async hangup(code?: number, phrase?: string): Promise<void> {
+    if (!this.currentCall) {
+      throw new Error('No active call to hangup');
+    }
+
+    if (!this.currentSession) {
+      throw new Error('No active session to hangup');
+    }
+
+    try {
+      if (this.currentCall.state === CallState.Ringing) {
+        if (this.currentSession instanceof Inviter) {
+          await this.currentSession.cancel({ statusCode: code, reasonPhrase: phrase });
+        } else if (this.currentSession instanceof Invitation) {
+          await this.currentSession.reject({ statusCode: code, reasonPhrase: phrase });
+        } else {
+          await this.currentSession.bye();
+        }
+      } else if (this.currentCall.state === CallState.Answered || this.currentCall.state === CallState.Held) {
+        await this.currentSession.bye();
+      } else {
+        throw new Error(`Cannot hangup call in state: ${this.currentCall.state}`);
+      }
+    } catch (error) {
+      throw new Error(`Failed to hangup call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async hold(): Promise<void> {
+    if (!this.currentCall) {
+      throw new Error('No active call to hold');
+    }
+
+    if (!this.currentSession) {
+      throw new Error('No active session to hold');
+    }
+
+    if (this.currentCall.state !== CallState.Answered) {
+      throw new Error(`Cannot hold call in state: ${this.currentCall.state}. Call must be answered.`);
+    }
+
+    if (this.currentCall.isHeld) {
+      throw new Error('Call is already on hold');
+    }
+
+    try {
+      await this.currentSession.invite({
+        sessionDescriptionHandlerModifiers: [
+          (description) => {
+            description.sdp = description.sdp?.replace(/a=sendrecv/g, 'a=sendonly');
+            return Promise.resolve(description);
+          }
+        ]
+      });
+      
+      this.currentCall.state = CallState.Held;
+      this.currentCall.isHeld = true;
+
+      const heldEventData: CallHeldEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        timestamp: Date.now()
+      };
+      this.emit('callHeld', heldEventData);
+    } catch (error) {
+      throw new Error(`Failed to hold call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async unhold(): Promise<void> {
+    if (!this.currentCall) {
+      throw new Error('No active call to unhold');
+    }
+
+    if (!this.currentSession) {
+      throw new Error('No active session to unhold');
+    }
+
+    if (this.currentCall.state !== CallState.Held) {
+      throw new Error(`Cannot unhold call in state: ${this.currentCall.state}. Call must be held.`);
+    }
+
+    try {
+      await this.currentSession.invite({
+        sessionDescriptionHandlerModifiers: [
+          (description) => {
+            description.sdp = description.sdp?.replace(/a=sendonly/g, 'a=sendrecv');
+            return Promise.resolve(description);
+          }
+        ]
+      });
+      
+      this.currentCall.state = CallState.Answered;
+      this.currentCall.isHeld = false;
+
+      const resumedEventData: CallResumedEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        timestamp: Date.now()
+      };
+      this.emit('callResumed', resumedEventData);
+    } catch (error) {
+      throw new Error(`Failed to unhold call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   private generateCallId(): string {
@@ -152,6 +256,7 @@ export class CallManager extends EventEmitter {
           };
           this.emit('callEnded', endedEventData);
           this.currentCall = null;
+          this.currentSession = null;
           break;
       }
     });
@@ -164,6 +269,7 @@ export class CallManager extends EventEmitter {
     }
     
     this.currentCall = null;
+    this.currentSession = null;
     this.userAgent = null;
     this.defaultCallHeaders = [];
   }

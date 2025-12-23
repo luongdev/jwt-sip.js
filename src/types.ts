@@ -65,3 +65,9 @@ export interface CallFailedEventData extends CallEventData {
   error: string;
   statusCode?: number;
 }
+
+export interface CallHeldEventData extends CallEventData {
+}
+
+export interface CallResumedEventData extends CallEventData {
+}
