@@ -102,7 +102,7 @@
   - Call state display
   - _Requirements: 3.1, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 4.3 Update memories bank for call management
+- [x] 4.3 Update memories bank for call management
   - Write memories_bank/task-004-call-manager.md
   - Document call creation flow and Call-ID handling
   - Record header management strategy for DID, trace, business vars

@@ -1,7 +1,7 @@
 import { UserAgent, Registerer, RegistererOptions } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
 import { RegistrationState } from './enums';
-import type { JwtPayload } from './types';
+import type { JwtPayload, RegistrationOptions } from './types';
 
 export class RegistrationManager {
   private userAgent: UserAgent | null = null;
@@ -11,9 +11,11 @@ export class RegistrationManager {
   private currentExtension: string | null = null;
   private currentDomain: string | null = null;
   private currentToken: string | null = null;
+  private options: RegistrationOptions;
 
-  constructor(userAgent?: UserAgent) {
+  constructor(userAgent?: UserAgent, options?: RegistrationOptions) {
     this.userAgent = userAgent || null;
+    this.options = options || {};
   }
 
   setUserAgent(userAgent: UserAgent): void {
@@ -55,6 +57,7 @@ export class RegistrationManager {
 
       const registererOptions = {
         extraHeaders: this.registrationHeaders,
+        expires: this.options.expires,
         params: { 
           callId: sipCallId,
           fromUri: sipUri,

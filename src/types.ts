@@ -41,3 +41,7 @@ export interface JwtPayload {
   iat: number;
   [key: string]: any;
 }
+
+export interface RegistrationOptions {
+  expires?: number;
+}
