@@ -3,6 +3,8 @@ export interface CallSDKConfig {
   appId: string;
   secret: string;
   logLevel?: 'debug' | 'info' | 'warn' | 'error';
+  audioInputStream?: MediaStream;
+  audioContext?: AudioContext;
 }
 
 export interface MakeCallOptions {
@@ -70,4 +72,25 @@ export interface CallHeldEventData extends CallEventData {
 }
 
 export interface CallResumedEventData extends CallEventData {
+}
+
+export interface CallMutedEventData extends CallEventData {
+}
+
+export interface CallUnmutedEventData extends CallEventData {
+}
+
+export interface AudioInputFailedEventData {
+  error: string;
+  timestamp: number;
+}
+
+export interface AudioContextFailedEventData {
+  error: string;
+  timestamp: number;
+}
+
+export interface AudioProcessingFailedEventData {
+  error: string;
+  timestamp: number;
 }

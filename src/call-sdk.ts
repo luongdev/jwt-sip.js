@@ -2,6 +2,7 @@ import type { CallSDKConfig, MakeCallOptions, CallSession, SdkState, Registratio
 import { ConfigManager } from './config-manager';
 import { RegistrationManager } from './registration-manager';
 import { CallManager } from './call-manager';
+import { AudioManager } from './audio-manager';
 import { EventEmitter } from './event-emitter';
 import { UserAgent } from 'sip.js';
 
@@ -10,6 +11,7 @@ export class CallSDK extends EventEmitter {
   private configManager: ConfigManager;
   private registrationManager: RegistrationManager;
   private callManager: CallManager;
+  private audioManager: AudioManager;
   private userAgent: UserAgent | null = null;
   private isInitialized = false;
 
@@ -18,6 +20,7 @@ export class CallSDK extends EventEmitter {
     this.configManager = new ConfigManager();
     this.registrationManager = new RegistrationManager();
     this.callManager = new CallManager();
+    this.audioManager = new AudioManager();
   }
 
   static getInstance(config?: CallSDKConfig, registrationOptions?: RegistrationOptions): CallSDK {
@@ -33,10 +36,12 @@ export class CallSDK extends EventEmitter {
       
       CallSDK.instance.registrationManager = new RegistrationManager(undefined, registrationOptions);
       CallSDK.instance.callManager = new CallManager();
+      CallSDK.instance.audioManager = new AudioManager();
       
       CallSDK.instance.setupEventForwarding();
       
       CallSDK.instance.initializeUserAgent(config);
+      CallSDK.instance.initializeAudio(config);
       CallSDK.instance.isInitialized = true;
     }
 
@@ -103,6 +108,94 @@ export class CallSDK extends EventEmitter {
     return this.callManager.unhold();
   }
 
+  async mute(): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.callManager.mute();
+  }
+
+  async unmute(): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.callManager.unmute();
+  }
+
+  async updateInputStream(newStream: MediaStream): Promise<void> {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.audioManager.updateInputStream(newStream);
+  }
+
+  getInputStream(): MediaStream | null {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.audioManager.getInputStream();
+  }
+
+  getAudioContext(): AudioContext | null {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.audioManager.getAudioContext();
+  }
+
+  setInputVolume(volume: number): void {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    this.audioManager.setInputVolume(volume);
+  }
+
+  setOutputVolume(volume: number): void {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    this.audioManager.setOutputVolume(volume);
+  }
+
+  getInputVolume(): number {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.audioManager.getInputVolume();
+  }
+
+  getOutputVolume(): number {
+    if (!this.isInitialized) {
+      throw new Error('SDK not initialized');
+    }
+    
+    return this.audioManager.getOutputVolume();
+  }
+
+  hasValidInputStream(): boolean {
+    if (!this.isInitialized) {
+      return false;
+    }
+    
+    return this.audioManager.hasValidInputStream();
+  }
+
+  getInputStreamTracks(): MediaStreamTrack[] {
+    if (!this.isInitialized) {
+      return [];
+    }
+    
+    return this.audioManager.getInputStreamTracks();
+  }
+
   getState(): SdkState {
     return {
       isInitialized: this.isInitialized,
@@ -124,11 +217,46 @@ export class CallSDK extends EventEmitter {
     this.callManager.on('callFailed', (data) => this.emit('callFailed', data));
     this.callManager.on('callHeld', (data) => this.emit('callHeld', data));
     this.callManager.on('callResumed', (data) => this.emit('callResumed', data));
+    this.callManager.on('callMuted', (data) => this.emit('callMuted', data));
+    this.callManager.on('callUnmuted', (data) => this.emit('callUnmuted', data));
+    
+    this.audioManager.on('audioInputFailed', (data) => this.emit('audioInputFailed', data));
+    this.audioManager.on('audioContextFailed', (data) => this.emit('audioContextFailed', data));
+    this.audioManager.on('audioProcessingFailed', (data) => this.emit('audioProcessingFailed', data));
+  }
+
+  private async initializeAudio(config: CallSDKConfig): Promise<void> {
+    try {
+      await this.audioManager.initialize(config.audioInputStream, config.audioContext);
+    } catch (error) {
+      console.warn('Audio initialization failed:', error);
+    }
   }
 
   private initializeUserAgent(config: CallSDKConfig): void {
     try {
       const serverHostname = new URL(config.serverUrl).hostname;
+      
+      const customMediaStreamFactory = (constraints: MediaStreamConstraints): Promise<MediaStream> => {
+        console.log('Custom MediaStreamFactory called with constraints:', constraints);
+        
+        if (!constraints.audio && !constraints.video) {
+          return Promise.resolve(new MediaStream());
+        }
+        
+        const inputStream = this.audioManager.getInputStream();
+        if (inputStream && inputStream.getTracks().length > 0) {
+          console.log('Using AudioManager input stream with', inputStream.getTracks().length, 'tracks');
+          return Promise.resolve(inputStream);
+        }
+        
+        console.warn('No input stream available from AudioManager, falling back to getUserMedia');
+        if (navigator.mediaDevices === undefined) {
+          return Promise.reject(new Error('Media devices not available in insecure contexts.'));
+        }
+        
+        return navigator.mediaDevices.getUserMedia(constraints);
+      };
       
       this.userAgent = new UserAgent({
         uri: UserAgent.makeURI(`sip:transport@${serverHostname}`),
@@ -136,6 +264,14 @@ export class CallSDK extends EventEmitter {
           server: config.serverUrl
         },
         logLevel: (config.logLevel as any) || 'warn',
+        sessionDescriptionHandlerFactory: (session: any, options?: any) => {
+          const SessionDescriptionHandler = (window as any).SIP.Web.SessionDescriptionHandler;
+          return new SessionDescriptionHandler(
+            session.userAgent.getLogger('sip.SessionDescriptionHandler'),
+            customMediaStreamFactory,
+            options
+          );
+        },
         delegate: {
           onConnect: () => {
             console.log('UserAgent connected');
@@ -148,6 +284,7 @@ export class CallSDK extends EventEmitter {
 
       this.registrationManager.setUserAgent(this.userAgent);
       this.callManager.setUserAgent(this.userAgent);
+      this.callManager.setAudioManager(this.audioManager);
       
       this.userAgent.start().catch(error => {
         console.error('Failed to start UserAgent:', error);
@@ -165,6 +302,10 @@ export class CallSDK extends EventEmitter {
     
     if (this.callManager) {
       this.callManager.dispose();
+    }
+    
+    if (this.audioManager) {
+      this.audioManager.dispose();
     }
     
     if (this.userAgent) {

@@ -19,6 +19,11 @@ SDK này cung cấp một wrapper TypeScript cho SIP.js, được thiết kế �
 - **Blind Transfer**: Chuyển cuộc gọi trực tiếp mà không tham gia
 - **Hold**: Tạm dừng audio trong cuộc gọi
 - **Mute**: Tắt microphone trong cuộc gọi
+- **MediaStream**: Đối tượng WebRTC chứa audio/video tracks từ microphone hoặc camera
+- **AudioContext**: Đối tượng Web Audio API để xử lý và điều khiển audio
+- **AudioNode**: Các node trong Web Audio API để xử lý audio (gain, filter, etc.)
+- **Silent Audio**: Audio không nghe được dùng để ngăn browser pause AudioContext
+- **Echo Cancellation**: Tính năng loại bỏ tiếng vọng trong cuộc gọi audio
 
 ## Requirements
 
@@ -240,7 +245,63 @@ SDK này cung cấp một wrapper TypeScript cho SIP.js, được thiết kế �
 3. WHEN TypeScript types need documentation THEN the AI model SHALL use JSDoc comments for type definitions only
 4. WHEN TODO comments are needed THEN the AI model SHALL format them as standard TODO comments with clear descriptions
 
-### Requirement 17
+### Requirement 18
+
+**User Story:** Là một developer, tôi muốn SDK quản lý audio input stream từ microphone hoặc nhận input stream tùy chỉnh, để có thể kiểm soát nguồn audio cho cuộc gọi
+
+#### Acceptance Criteria
+
+1. WHEN the SDK is initialized without a custom input stream THEN the SDK SHALL request microphone access and create a default MediaStream for audio input
+2. WHEN the SDK is initialized with a custom MediaStream THEN the SDK SHALL use the provided stream as the audio input source
+3. WHEN microphone access is denied THEN the SDK SHALL emit an "audioInputFailed" event with permission error details
+4. WHEN the input stream is provided THEN the SDK SHALL validate that it contains at least one audio track
+5. WHEN the input stream is invalid or empty THEN the SDK SHALL reject initialization with a descriptive error message
+6. WHEN the input stream changes during a call THEN the SDK SHALL provide a method to update the audio input source
+7. WHEN updating the input stream THEN the SDK SHALL replace the audio track in the active peer connection without interrupting the call
+
+### Requirement 19
+
+**User Story:** Là một developer, tôi muốn SDK quản lý AudioContext để xử lý audio output và tránh browser tự động pause, để đảm bảo audio hoạt động ổn định
+
+#### Acceptance Criteria
+
+1. WHEN the SDK is initialized without a custom AudioContext THEN the SDK SHALL create a new AudioContext instance
+2. WHEN the SDK is initialized with a custom AudioContext THEN the SDK SHALL use the provided AudioContext for audio processing
+3. WHEN the AudioContext is created or provided THEN the SDK SHALL validate that it is in a usable state
+4. WHEN the AudioContext is in "suspended" state THEN the SDK SHALL attempt to resume it before audio operations
+5. WHEN AudioContext creation fails THEN the SDK SHALL emit an "audioContextFailed" event with error details
+6. WHEN the SDK needs to prevent browser audio suspension THEN the SDK SHALL play silent audio through the AudioContext periodically
+7. WHEN silent audio is played THEN the SDK SHALL use a minimal audio buffer to avoid audible artifacts
+
+### Requirement 20
+
+**User Story:** Là một developer, tôi muốn SDK tự động phát silent noise để ngăn browser pause AudioContext, để đảm bảo audio luôn sẵn sàng cho cuộc gọi
+
+#### Acceptance Criteria
+
+1. WHEN the AudioContext is active THEN the SDK SHALL create a silent audio source and connect it to the AudioContext destination
+2. WHEN the silent audio source is created THEN the SDK SHALL use a low-frequency oscillator or audio buffer with minimal volume
+3. WHEN the SDK starts THEN the SDK SHALL begin playing silent audio immediately to keep AudioContext active
+4. WHEN the SDK is disposed THEN the SDK SHALL stop the silent audio source and disconnect it from AudioContext
+5. WHEN the browser attempts to suspend AudioContext THEN the silent audio SHALL prevent automatic suspension
+6. WHEN silent audio is playing THEN the SDK SHALL ensure it is completely inaudible to users
+7. WHEN AudioContext state changes to "suspended" THEN the SDK SHALL attempt to resume it and restart silent audio
+
+### Requirement 21
+
+**User Story:** Là một developer, tôi muốn SDK phát audio từ remote peer qua AudioContext và thu audio từ microphone, để xử lý audio input/output trong cuộc gọi
+
+#### Acceptance Criteria
+
+1. WHEN a call is established THEN the SDK SHALL connect the remote audio stream to the AudioContext for output processing
+2. WHEN connecting remote audio THEN the SDK SHALL create audio nodes to route remote audio to speakers or headphones
+3. WHEN capturing microphone audio THEN the SDK SHALL connect the input MediaStream to the peer connection for transmission
+4. WHEN audio routing is established THEN the SDK SHALL provide volume control for both input and output audio
+5. WHEN audio processing fails THEN the SDK SHALL emit an "audioProcessingFailed" event with error details
+6. WHEN the call ends THEN the SDK SHALL disconnect all audio nodes and clean up audio routing
+7. WHEN audio feedback occurs THEN the SDK SHALL provide echo cancellation through AudioContext processing nodes
+
+### Requirement 22
 
 **User Story:** Là một developer, tôi muốn SDK ghi lại summary các tính năng đang thảo luận và implement vào memories_bank, để có thể đọc lại context qua mỗi phiên làm việc
 

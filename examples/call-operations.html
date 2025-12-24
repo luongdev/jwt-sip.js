@@ -90,6 +90,14 @@
             flex: 1;
             min-width: 120px;
         }
+        .form-group input[type="range"] {
+            width: 70%;
+            margin-right: 10px;
+        }
+        .form-group span {
+            font-weight: bold;
+            color: #007bff;
+        }
     </style>
 </head>
 <body>
@@ -136,7 +144,7 @@
         <h2>Make Call</h2>
         <div class="form-group">
             <label for="targetUri">Target URI:</label>
-            <input type="text" id="targetUri" placeholder="sip:1002@example.com" value="sip:1002@160.30.113.9">
+            <input type="text" id="targetUri" placeholder="sip:1002@example.com" value="sip:9664@160.30.113.9">
         </div>
         <button onclick="makeCall()" id="makeCallBtn" disabled>Make Call</button>
         <div id="callStatus"></div>
@@ -148,8 +156,32 @@
             <button onclick="hangupCall()" id="hangupBtn" disabled>Hangup</button>
             <button onclick="holdCall()" id="holdBtn" disabled>Hold</button>
             <button onclick="unholdCall()" id="unholdBtn" disabled>Unhold</button>
+            <button onclick="muteCall()" id="muteBtn" disabled>Mute</button>
+            <button onclick="unmuteCall()" id="unmuteBtn" disabled>Unmute</button>
         </div>
         <div id="operationStatus"></div>
+    </div>
+
+    <div class="container">
+        <h2>Audio Controls</h2>
+        <div class="form-group">
+            <label for="inputVolume">Input Volume:</label>
+            <input type="range" id="inputVolume" min="0" max="1" step="0.1" value="1.0" onchange="setInputVolume(this.value)">
+            <span id="inputVolumeValue">1.0</span>
+        </div>
+        <div class="form-group">
+            <label for="outputVolume">Output Volume:</label>
+            <input type="range" id="outputVolume" min="0" max="1" step="0.1" value="1.0" onchange="setOutputVolume(this.value)">
+            <span id="outputVolumeValue">1.0</span>
+        </div>
+        <div class="operations">
+            <button onclick="testMicrophone()" id="testMicBtn">Test Microphone</button>
+            <button onclick="testAudioContext()" id="testAudioBtn">Test AudioContext</button>
+            <button onclick="testAudioPlayback()" id="testPlaybackBtn">Test Audio Playback</button>
+            <button onclick="testInputStreamRecording()" id="testRecordBtn">Test Input Recording</button>
+            <button onclick="showAudioInfo()" id="audioInfoBtn">Show Audio Info</button>
+        </div>
+        <div id="audioStatus"></div>
     </div>
 
     <div class="container">
@@ -189,6 +221,12 @@
                     console.log('Call answered:', data);
                     updateCallInfo();
                     updateButtonStates();
+                    
+                    // Check audio context and input stream
+                    const audioContext = sdk.getAudioContext();
+                    const inputStream = sdk.getInputStream();
+                    console.log('AudioContext state:', audioContext ? audioContext.state : 'null');
+                    console.log('Input stream tracks:', inputStream ? inputStream.getTracks().length : 0);
                 });
                 
                 sdk.on('callEnded', (data) => {
@@ -215,6 +253,35 @@
                     showStatus('operationStatus', 'Call resumed from hold', 'success');
                     updateCallInfo();
                     updateButtonStates();
+                });
+                
+                sdk.on('callMuted', (data) => {
+                    console.log('Call muted:', data);
+                    showStatus('operationStatus', 'Call muted', 'success');
+                    updateCallInfo();
+                    updateButtonStates();
+                });
+                
+                sdk.on('callUnmuted', (data) => {
+                    console.log('Call unmuted:', data);
+                    showStatus('operationStatus', 'Call unmuted', 'success');
+                    updateCallInfo();
+                    updateButtonStates();
+                });
+                
+                sdk.on('audioInputFailed', (data) => {
+                    console.error('Audio input failed:', data);
+                    showStatus('operationStatus', `Audio input failed: ${data.error}`, 'error');
+                });
+                
+                sdk.on('audioContextFailed', (data) => {
+                    console.error('AudioContext failed:', data);
+                    showStatus('operationStatus', `AudioContext failed: ${data.error}`, 'error');
+                });
+                
+                sdk.on('audioProcessingFailed', (data) => {
+                    console.error('Audio processing failed:', data);
+                    showStatus('operationStatus', `Audio processing failed: ${data.error}`, 'error');
                 });
                 
                 showStatus('initStatus', 'SDK initialized successfully', 'success');
@@ -319,6 +386,32 @@
             }
         }
         
+        async function muteCall() {
+            if (!sdk) {
+                showStatus('operationStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                await sdk.mute();
+            } catch (error) {
+                showStatus('operationStatus', `Mute failed: ${error.message}`, 'error');
+            }
+        }
+        
+        async function unmuteCall() {
+            if (!sdk) {
+                showStatus('operationStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                await sdk.unmute();
+            } catch (error) {
+                showStatus('operationStatus', `Unmute failed: ${error.message}`, 'error');
+            }
+        }
+        
         function updateCallInfo() {
             if (!sdk) {
                 document.getElementById('callInfo').innerHTML = '<p>SDK not initialized</p>';
@@ -340,6 +433,12 @@
                     ${call.answerTime ? `<p><strong>Answer Time:</strong> ${new Date(call.answerTime).toLocaleTimeString()}</p>` : ''}
                     ${call.answerTime ? `<p><strong>Duration:</strong> ${duration}s</p>` : ''}
                     <p><strong>Held:</strong> ${call.isHeld ? 'Yes' : 'No'}</p>
+                    <p><strong>Muted:</strong> ${call.isMuted ? 'Yes' : 'No'}</p>
+                    <p><strong>Input Volume:</strong> ${sdk.getInputVolume().toFixed(1)}</p>
+                    <p><strong>Output Volume:</strong> ${sdk.getOutputVolume().toFixed(1)}</p>
+                    <p><strong>Valid Input:</strong> ${sdk.hasValidInputStream() ? 'Yes' : 'No'}</p>
+                    <p><strong>Input Tracks:</strong> ${sdk.getInputStreamTracks().length}</p>
+                    <p><strong>AudioContext:</strong> ${sdk.getAudioContext() ? sdk.getAudioContext().state : 'Not available'}</p>
                 `;
                 document.getElementById('callInfo').innerHTML = callHtml;
             } else {
@@ -356,6 +455,8 @@
             const hangupBtn = document.getElementById('hangupBtn');
             const holdBtn = document.getElementById('holdBtn');
             const unholdBtn = document.getElementById('unholdBtn');
+            const muteBtn = document.getElementById('muteBtn');
+            const unmuteBtn = document.getElementById('unmuteBtn');
             const makeCallBtn = document.getElementById('makeCallBtn');
             
             if (call) {
@@ -365,24 +466,230 @@
                     hangupBtn.disabled = false;
                     holdBtn.disabled = call.isHeld;
                     unholdBtn.disabled = !call.isHeld;
+                    muteBtn.disabled = call.isMuted;
+                    unmuteBtn.disabled = !call.isMuted;
                 } else if (call.state === 'held') {
                     hangupBtn.disabled = false;
                     holdBtn.disabled = true;
                     unholdBtn.disabled = false;
+                    muteBtn.disabled = call.isMuted;
+                    unmuteBtn.disabled = !call.isMuted;
                 } else if (call.state === 'ringing' || call.state === 'created') {
                     hangupBtn.disabled = false;
                     holdBtn.disabled = true;
                     unholdBtn.disabled = true;
+                    muteBtn.disabled = true;
+                    unmuteBtn.disabled = true;
                 } else {
                     hangupBtn.disabled = true;
                     holdBtn.disabled = true;
                     unholdBtn.disabled = true;
+                    muteBtn.disabled = true;
+                    unmuteBtn.disabled = true;
                 }
             } else {
                 makeCallBtn.disabled = !state.isRegistered;
                 hangupBtn.disabled = true;
                 holdBtn.disabled = true;
                 unholdBtn.disabled = true;
+                muteBtn.disabled = true;
+                unmuteBtn.disabled = true;
+            }
+        }
+        
+        function setInputVolume(volume) {
+            if (!sdk) {
+                showStatus('audioStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                sdk.setInputVolume(parseFloat(volume));
+                document.getElementById('inputVolumeValue').textContent = volume;
+                showStatus('audioStatus', `Input volume set to ${volume}`, 'success');
+            } catch (error) {
+                showStatus('audioStatus', `Failed to set input volume: ${error.message}`, 'error');
+            }
+        }
+        
+        function setOutputVolume(volume) {
+            if (!sdk) {
+                showStatus('audioStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                sdk.setOutputVolume(parseFloat(volume));
+                document.getElementById('outputVolumeValue').textContent = volume;
+                showStatus('audioStatus', `Output volume set to ${volume}`, 'success');
+            } catch (error) {
+                showStatus('audioStatus', `Failed to set output volume: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testMicrophone() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(stream);
+                const analyser = audioContext.createAnalyser();
+                source.connect(analyser);
+                
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                let maxVolume = 0;
+                
+                const checkVolume = () => {
+                    analyser.getByteFrequencyData(dataArray);
+                    const volume = Math.max(...dataArray);
+                    maxVolume = Math.max(maxVolume, volume);
+                };
+                
+                const interval = setInterval(checkVolume, 100);
+                
+                setTimeout(() => {
+                    clearInterval(interval);
+                    stream.getTracks().forEach(track => track.stop());
+                    audioContext.close();
+                    
+                    if (maxVolume > 10) {
+                        showStatus('audioStatus', `Microphone working! Max volume detected: ${maxVolume}`, 'success');
+                    } else {
+                        showStatus('audioStatus', `Microphone may not be working. Max volume: ${maxVolume}`, 'error');
+                    }
+                }, 3000);
+                
+                showStatus('audioStatus', 'Testing microphone for 3 seconds... Please speak!', 'info');
+            } catch (error) {
+                showStatus('audioStatus', `Microphone test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        function testAudioPlayback() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4 note
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                
+                oscillator.start();
+                
+                setTimeout(() => {
+                    oscillator.stop();
+                    audioContext.close();
+                    showStatus('audioStatus', 'Audio playback test completed', 'success');
+                }, 1000);
+                
+                showStatus('audioStatus', 'Playing test tone for 1 second...', 'info');
+            } catch (error) {
+                showStatus('audioStatus', `Audio playback test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        function testAudioContext() {
+            if (!sdk) {
+                showStatus('audioStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                const audioContext = sdk.getAudioContext();
+                if (audioContext) {
+                    showStatus('audioStatus', `AudioContext state: ${audioContext.state}, Sample rate: ${audioContext.sampleRate}Hz`, 'success');
+                } else {
+                    showStatus('audioStatus', 'AudioContext not available', 'error');
+                }
+            } catch (error) {
+                showStatus('audioStatus', `AudioContext test failed: ${error.message}`, 'error');
+            }
+        }
+        
+        function showAudioInfo() {
+            if (!sdk) {
+                showStatus('audioStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                const audioContext = sdk.getAudioContext();
+                const inputStream = sdk.getInputStream();
+                const inputTracks = sdk.getInputStreamTracks();
+                const hasValidInput = sdk.hasValidInputStream();
+                const inputVolume = sdk.getInputVolume();
+                const outputVolume = sdk.getOutputVolume();
+                
+                const info = `
+                    <strong>Audio Information:</strong><br>
+                    AudioContext: ${audioContext ? audioContext.state : 'Not available'}<br>
+                    Input Stream: ${inputStream ? `${inputStream.getTracks().length} tracks` : 'Not available'}<br>
+                    Valid Input Stream: ${hasValidInput ? 'Yes' : 'No'}<br>
+                    Input Tracks: ${inputTracks.map(t => `${t.kind}(${t.enabled ? 'enabled' : 'disabled'})`).join(', ')}<br>
+                    Input Volume: ${inputVolume}<br>
+                    Output Volume: ${outputVolume}<br>
+                    Sample Rate: ${audioContext ? audioContext.sampleRate + 'Hz' : 'N/A'}
+                `;
+                
+                document.getElementById('audioStatus').innerHTML = `<div class="status info">${info}</div>`;
+            } catch (error) {
+                showStatus('audioStatus', `Failed to get audio info: ${error.message}`, 'error');
+            }
+        }
+        
+        function testInputStreamRecording() {
+            if (!sdk) {
+                showStatus('audioStatus', 'SDK not initialized', 'error');
+                return;
+            }
+            
+            try {
+                const inputStream = sdk.getInputStream();
+                if (!inputStream) {
+                    showStatus('audioStatus', 'No input stream available', 'error');
+                    return;
+                }
+                
+                const mediaRecorder = new MediaRecorder(inputStream);
+                const chunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    chunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'audio/wav' });
+                    const url = URL.createObjectURL(blob);
+                    const audio = document.createElement('audio');
+                    audio.src = url;
+                    audio.controls = true;
+                    
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'input-stream-test.wav';
+                    link.textContent = 'Download Recording';
+                    
+                    const statusDiv = document.getElementById('audioStatus');
+                    statusDiv.innerHTML = `
+                        <div class="status success">
+                            Recording completed (${blob.size} bytes)<br>
+                            ${audio.outerHTML}<br>
+                            ${link.outerHTML}
+                        </div>
+                    `;
+                };
+                
+                mediaRecorder.start();
+                showStatus('audioStatus', 'Recording input stream for 5 seconds...', 'info');
+                
+                setTimeout(() => {
+                    mediaRecorder.stop();
+                }, 5000);
+                
+            } catch (error) {
+                showStatus('audioStatus', `Input stream recording failed: ${error.message}`, 'error');
             }
         }
         

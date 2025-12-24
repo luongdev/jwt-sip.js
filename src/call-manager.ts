@@ -1,6 +1,6 @@
 import { UserAgent, Inviter, InviterOptions, Session, Invitation } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
-import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData } from './types';
+import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData, CallMutedEventData, CallUnmutedEventData } from './types';
 import { CallState } from './enums';
 import { EventEmitter } from './event-emitter';
 
@@ -9,9 +9,14 @@ export class CallManager extends EventEmitter {
   private currentCall: CallSession | null = null;
   private currentSession: Session | null = null;
   private defaultCallHeaders: string[] = [];
+  private audioManager: any = null;
 
   setUserAgent(userAgent: UserAgent): void {
     this.userAgent = userAgent;
+  }
+
+  setAudioManager(audioManager: any): void {
+    this.audioManager = audioManager;
   }
 
   async makeCall(targetUri: string, options: MakeCallOptions = {}): Promise<CallSession> {
@@ -25,6 +30,10 @@ export class CallManager extends EventEmitter {
 
     if (!this.isValidUri(targetUri)) {
       throw new Error('Invalid URI format');
+    }
+
+    if (this.audioManager && !this.audioManager.hasValidInputStream()) {
+      console.warn('No valid input stream available, call may not transmit audio');
     }
 
     const callId = options.callId || this.generateCallId();
@@ -196,6 +205,92 @@ export class CallManager extends EventEmitter {
     }
   }
 
+  async mute(): Promise<void> {
+    if (!this.currentCall) {
+      throw new Error('No active call to mute');
+    }
+
+    if (!this.currentSession) {
+      throw new Error('No active session to mute');
+    }
+
+    if (this.currentCall.state !== CallState.Answered && this.currentCall.state !== CallState.Held) {
+      throw new Error(`Cannot mute call in state: ${this.currentCall.state}. Call must be active.`);
+    }
+
+    if (this.currentCall.isMuted) {
+      throw new Error('Call is already muted');
+    }
+
+    try {
+      const sessionDescriptionHandler = this.currentSession.sessionDescriptionHandler as any;
+      if (sessionDescriptionHandler && sessionDescriptionHandler.peerConnection) {
+        const senders = sessionDescriptionHandler.peerConnection.getSenders();
+        const audioSender = senders.find((sender: any) => 
+          sender.track && sender.track.kind === 'audio'
+        );
+        
+        if (audioSender && audioSender.track) {
+          audioSender.track.enabled = false;
+        }
+      }
+
+      this.currentCall.isMuted = true;
+
+      const mutedEventData: CallMutedEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        timestamp: Date.now()
+      };
+      this.emit('callMuted', mutedEventData);
+    } catch (error) {
+      throw new Error(`Failed to mute call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
+  async unmute(): Promise<void> {
+    if (!this.currentCall) {
+      throw new Error('No active call to unmute');
+    }
+
+    if (!this.currentSession) {
+      throw new Error('No active session to unmute');
+    }
+
+    if (this.currentCall.state !== CallState.Answered && this.currentCall.state !== CallState.Held) {
+      throw new Error(`Cannot unmute call in state: ${this.currentCall.state}. Call must be active.`);
+    }
+
+    if (!this.currentCall.isMuted) {
+      throw new Error('Call is not muted');
+    }
+
+    try {
+      const sessionDescriptionHandler = this.currentSession.sessionDescriptionHandler as any;
+      if (sessionDescriptionHandler && sessionDescriptionHandler.peerConnection) {
+        const senders = sessionDescriptionHandler.peerConnection.getSenders();
+        const audioSender = senders.find((sender: any) => 
+          sender.track && sender.track.kind === 'audio'
+        );
+        
+        if (audioSender && audioSender.track) {
+          audioSender.track.enabled = true;
+        }
+      }
+
+      this.currentCall.isMuted = false;
+
+      const unmutedEventData: CallUnmutedEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        timestamp: Date.now()
+      };
+      this.emit('callUnmuted', unmutedEventData);
+    } catch (error) {
+      throw new Error(`Failed to unmute call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  }
+
   private generateCallId(): string {
     return uuidv7();
   }
@@ -236,6 +331,7 @@ export class CallManager extends EventEmitter {
         case 'Established':
           callSession.state = CallState.Answered;
           callSession.answerTime = Date.now();
+          this.setupRemoteAudio(inviter);
           this.emit('callAnswered', {
             callId: callSession.callId,
             targetUri: callSession.targetUri,
@@ -245,6 +341,7 @@ export class CallManager extends EventEmitter {
         case 'Terminated':
           callSession.state = CallState.Ended;
           callSession.endTime = Date.now();
+          this.cleanupRemoteAudio();
           const duration = callSession.answerTime ? 
             callSession.endTime - callSession.answerTime : undefined;
           
@@ -262,7 +359,100 @@ export class CallManager extends EventEmitter {
     });
   }
 
+  private setupRemoteAudio(session: Session): void {
+    if (!this.audioManager) {
+      console.warn('AudioManager not available, using default SIP.js audio handling');
+      this.setupDefaultAudio(session);
+      return;
+    }
+
+    try {
+      const sessionDescriptionHandler = session.sessionDescriptionHandler as any;
+      if (sessionDescriptionHandler && sessionDescriptionHandler.peerConnection) {
+        const peerConnection = sessionDescriptionHandler.peerConnection;
+        console.log('Setting up remote audio, peer connection state:', peerConnection.connectionState);
+        
+        const remoteStream = new MediaStream();
+        const receivers = peerConnection.getReceivers();
+        
+        console.log('Found receivers:', receivers.length);
+        
+        receivers.forEach((receiver: RTCRtpReceiver) => {
+          if (receiver.track && receiver.track.kind === 'audio') {
+            console.log('Adding remote audio track:', receiver.track.id);
+            remoteStream.addTrack(receiver.track);
+          }
+        });
+
+        if (remoteStream.getTracks().length > 0) {
+          console.log('Connecting remote audio with', remoteStream.getTracks().length, 'tracks');
+          this.audioManager.connectRemoteAudio(remoteStream).catch((error: Error) => {
+            console.error('Failed to connect remote audio, falling back to default:', error);
+            this.setupDefaultAudio(session);
+          });
+        } else {
+          console.warn('No remote audio tracks found, setting up track listener');
+          
+          peerConnection.addEventListener('track', (event: RTCTrackEvent) => {
+            console.log('Track event received:', event.track.kind);
+            if (event.track.kind === 'audio') {
+              const stream = new MediaStream([event.track]);
+              this.audioManager.connectRemoteAudio(stream).catch((error: Error) => {
+                console.error('Failed to connect remote audio from track event:', error);
+                this.setupDefaultAudio(session);
+              });
+            }
+          });
+        }
+      } else {
+        console.warn('No peer connection available, using default audio');
+        this.setupDefaultAudio(session);
+      }
+    } catch (error) {
+      console.error('Error setting up remote audio, falling back to default:', error);
+      this.setupDefaultAudio(session);
+    }
+  }
+
+  private setupDefaultAudio(session: Session): void {
+    try {
+      const sessionDescriptionHandler = session.sessionDescriptionHandler as any;
+      if (sessionDescriptionHandler && sessionDescriptionHandler.peerConnection) {
+        const remoteStream = new MediaStream();
+        const receivers = sessionDescriptionHandler.peerConnection.getReceivers();
+        
+        receivers.forEach((receiver: RTCRtpReceiver) => {
+          if (receiver.track && receiver.track.kind === 'audio') {
+            remoteStream.addTrack(receiver.track);
+          }
+        });
+
+        if (remoteStream.getTracks().length > 0) {
+          const audioElement = document.createElement('audio');
+          audioElement.srcObject = remoteStream;
+          audioElement.autoplay = true;
+          audioElement.volume = 1.0;
+          document.body.appendChild(audioElement);
+          
+          audioElement.play().catch(error => {
+            console.error('Failed to play default audio:', error);
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error setting up default audio:', error);
+    }
+  }
+
+  private cleanupRemoteAudio(): void {
+    if (this.audioManager) {
+      this.audioManager.disconnectRemoteAudio();
+    }
+  }
+
   dispose(): void {
+    this.cleanupRemoteAudio();
+    
     if (this.currentCall && this.currentCall.state !== CallState.Ended) {
       this.currentCall.state = CallState.Ended;
       this.currentCall.endTime = Date.now();
@@ -271,6 +461,7 @@ export class CallManager extends EventEmitter {
     this.currentCall = null;
     this.currentSession = null;
     this.userAgent = null;
+    this.audioManager = null;
     this.defaultCallHeaders = [];
   }
 }

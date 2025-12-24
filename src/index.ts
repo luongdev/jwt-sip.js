@@ -1,7 +1,9 @@
 export { CallSDK } from './call-sdk';
 export { RegistrationManager } from './registration-manager';
 export { CallManager } from './call-manager';
+export { AudioManager } from './audio-manager';
 export { EventEmitter } from './event-emitter';
+export { createCustomMediaStreamFactory } from './custom-media-stream-factory';
 export type { 
   CallSDKConfig, 
   MakeCallOptions, 
@@ -12,6 +14,13 @@ export type {
   CallEventData,
   CallCreatedEventData,
   CallEndedEventData,
-  CallFailedEventData
+  CallFailedEventData,
+  CallHeldEventData,
+  CallResumedEventData,
+  CallMutedEventData,
+  CallUnmutedEventData,
+  AudioInputFailedEventData,
+  AudioContextFailedEventData,
+  AudioProcessingFailedEventData
 } from './types';
 export { CallState, RegistrationState } from './enums';
