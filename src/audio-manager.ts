@@ -8,8 +8,7 @@ export class AudioManager extends EventEmitter {
   private gainNode: GainNode | null = null;
   private inputGainNode: GainNode | null = null;
   private outputGainNode: GainNode | null = null;
-  private remoteAudioElement: HTMLAudioElement | null = null;
-  private remoteMediaSource: MediaElementAudioSourceNode | null = null;
+  private remoteMediaSource: MediaStreamAudioSourceNode | null = null;
   private isInitialized = false;
   private eventListeners: Array<{ element: EventTarget; event: string; handler: EventListener }> = [];
 
@@ -109,45 +108,30 @@ export class AudioManager extends EventEmitter {
       throw new Error('AudioManager not properly initialized');
     }
 
+    if (!this.audioContext) {
+      throw new Error('AudioContext not initialized');
+    }
+
     console.log('[AudioManager] connectRemoteAudio called, stream tracks:', remoteStream.getTracks().length);
 
-    this.disconnectRemoteAudio();
-
     try {
-      this.remoteAudioElement = document.createElement('audio');
-      this.remoteAudioElement.srcObject = remoteStream;
-      this.remoteAudioElement.autoplay = true;
-      this.remoteAudioElement.muted = false;
-      this.remoteAudioElement.volume = this.getOutputVolume();
-      
-      document.body.appendChild(this.remoteAudioElement);
-      
-      console.log('[AudioManager] Audio element created and appended, attempting play...');
-      
-      try {
-        await this.remoteAudioElement.play();
-        console.log('[AudioManager] Audio element playing successfully');
-      } catch (playError) {
-        console.error('[AudioManager] Play failed, retrying with user interaction:', playError);
-        
-        const retryPlay = async () => {
-          if (this.remoteAudioElement) {
-            try {
-              await this.remoteAudioElement.play();
-              console.log('[AudioManager] Audio element playing after retry');
-              document.removeEventListener('click', retryPlay);
-              document.removeEventListener('touchstart', retryPlay);
-            } catch (retryError) {
-              console.error('[AudioManager] Retry play failed:', retryError);
-            }
-          }
-        };
-        
-        document.addEventListener('click', retryPlay, { once: true });
-        document.addEventListener('touchstart', retryPlay, { once: true });
-        
-        throw playError;
+      if (this.remoteMediaSource) {
+        console.log('[AudioManager] Disconnecting old media source');
+        this.remoteMediaSource.disconnect();
+        this.remoteMediaSource = null;
       }
+
+      console.log('[AudioManager] Creating MediaStreamSource from remote stream');
+      this.remoteMediaSource = this.audioContext.createMediaStreamSource(remoteStream);
+      
+      if (!this.outputGainNode) {
+        throw new Error('Output gain node not initialized');
+      }
+
+      console.log('[AudioManager] Connecting remote source to output gain node');
+      this.remoteMediaSource.connect(this.outputGainNode);
+      
+      console.log('[AudioManager] Remote audio connected successfully');
     } catch (error) {
       console.error('[AudioManager] connectRemoteAudio failed:', error);
       const failedEventData: AudioProcessingFailedEventData = {
@@ -161,16 +145,6 @@ export class AudioManager extends EventEmitter {
 
   disconnectRemoteAudio(): void {
     console.log('[AudioManager] disconnectRemoteAudio called');
-    
-    if (this.remoteAudioElement) {
-      console.log('[AudioManager] Cleaning up audio element');
-      this.remoteAudioElement.pause();
-      this.remoteAudioElement.srcObject = null;
-      if (this.remoteAudioElement.parentNode) {
-        this.remoteAudioElement.parentNode.removeChild(this.remoteAudioElement);
-      }
-      this.remoteAudioElement = null;
-    }
     
     if (this.remoteMediaSource) {
       console.log('[AudioManager] Disconnecting media source');
@@ -195,10 +169,6 @@ export class AudioManager extends EventEmitter {
     
     if (this.outputGainNode && this.audioContext) {
       this.outputGainNode.gain.setValueAtTime(clampedVolume, this.audioContext.currentTime);
-    }
-    
-    if (this.remoteAudioElement) {
-      this.remoteAudioElement.volume = clampedVolume;
     }
   }
 
