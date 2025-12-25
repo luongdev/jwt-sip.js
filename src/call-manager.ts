@@ -1,8 +1,9 @@
 import { UserAgent, Inviter, InviterOptions, Session, Invitation } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
-import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData, CallMutedEventData, CallUnmutedEventData } from './types';
+import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData, CallMutedEventData, CallUnmutedEventData, TransferInitiatedEventData, TransferSucceededEventData, TransferFailedEventData } from './types';
 import { CallState } from './enums';
 import { EventEmitter } from './event-emitter';
+import { CallSDKError, ErrorCode } from './types';
 
 export class CallManager extends EventEmitter {
   private userAgent: UserAgent | null = null;
@@ -21,15 +22,15 @@ export class CallManager extends EventEmitter {
 
   async makeCall(targetUri: string, options: MakeCallOptions = {}): Promise<CallSession> {
     if (!this.userAgent) {
-      throw new Error('UserAgent not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'UserAgent not initialized');
     }
 
     if (this.currentCall && this.currentCall.state !== CallState.Ended) {
-      throw new Error('Call already in progress');
+      throw new CallSDKError(ErrorCode.CALL_IN_PROGRESS, 'Call already in progress');
     }
 
     if (!this.isValidUri(targetUri)) {
-      throw new Error('Invalid URI format');
+      throw new CallSDKError(ErrorCode.INVALID_URI, 'Invalid URI format', { uri: targetUri });
     }
 
     if (this.audioManager && !this.audioManager.hasValidInputStream()) {
@@ -41,7 +42,7 @@ export class CallManager extends EventEmitter {
     const targetURI = UserAgent.makeURI(targetUri);
     
     if (!targetURI) {
-      throw new Error('Invalid target URI');
+      throw new CallSDKError(ErrorCode.INVALID_URI, 'Invalid target URI', { uri: targetUri });
     }
 
     const inviterOptions = {
@@ -101,11 +102,11 @@ export class CallManager extends EventEmitter {
 
   async hangup(code?: number, phrase?: string): Promise<void> {
     if (!this.currentCall) {
-      throw new Error('No active call to hangup');
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to hangup');
     }
 
     if (!this.currentSession) {
-      throw new Error('No active session to hangup');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to hangup');
     }
 
     try {
@@ -120,28 +121,31 @@ export class CallManager extends EventEmitter {
       } else if (this.currentCall.state === CallState.Answered || this.currentCall.state === CallState.Held) {
         await this.currentSession.bye();
       } else {
-        throw new Error(`Cannot hangup call in state: ${this.currentCall.state}`);
+        throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot hangup call in state: ${this.currentCall.state}`);
       }
     } catch (error) {
-      throw new Error(`Failed to hangup call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      if (error instanceof CallSDKError) {
+        throw error;
+      }
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to hangup call', { originalError: error });
     }
   }
 
   async hold(): Promise<void> {
     if (!this.currentCall) {
-      throw new Error('No active call to hold');
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to hold');
     }
 
     if (!this.currentSession) {
-      throw new Error('No active session to hold');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to hold');
     }
 
     if (this.currentCall.state !== CallState.Answered) {
-      throw new Error(`Cannot hold call in state: ${this.currentCall.state}. Call must be answered.`);
+      throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot hold call in state: ${this.currentCall.state}. Call must be answered.`);
     }
 
     if (this.currentCall.isHeld) {
-      throw new Error('Call is already on hold');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'Call is already on hold');
     }
 
     try {
@@ -164,21 +168,21 @@ export class CallManager extends EventEmitter {
       };
       this.emit('callHeld', heldEventData);
     } catch (error) {
-      throw new Error(`Failed to hold call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to hold call', { originalError: error });
     }
   }
 
   async unhold(): Promise<void> {
     if (!this.currentCall) {
-      throw new Error('No active call to unhold');
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to unhold');
     }
 
     if (!this.currentSession) {
-      throw new Error('No active session to unhold');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to unhold');
     }
 
     if (this.currentCall.state !== CallState.Held) {
-      throw new Error(`Cannot unhold call in state: ${this.currentCall.state}. Call must be held.`);
+      throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot unhold call in state: ${this.currentCall.state}. Call must be held.`);
     }
 
     try {
@@ -201,25 +205,25 @@ export class CallManager extends EventEmitter {
       };
       this.emit('callResumed', resumedEventData);
     } catch (error) {
-      throw new Error(`Failed to unhold call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to unhold call', { originalError: error });
     }
   }
 
   async mute(): Promise<void> {
     if (!this.currentCall) {
-      throw new Error('No active call to mute');
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to mute');
     }
 
     if (!this.currentSession) {
-      throw new Error('No active session to mute');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to mute');
     }
 
     if (this.currentCall.state !== CallState.Answered && this.currentCall.state !== CallState.Held) {
-      throw new Error(`Cannot mute call in state: ${this.currentCall.state}. Call must be active.`);
+      throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot mute call in state: ${this.currentCall.state}. Call must be active.`);
     }
 
     if (this.currentCall.isMuted) {
-      throw new Error('Call is already muted');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'Call is already muted');
     }
 
     try {
@@ -244,25 +248,25 @@ export class CallManager extends EventEmitter {
       };
       this.emit('callMuted', mutedEventData);
     } catch (error) {
-      throw new Error(`Failed to mute call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to mute call', { originalError: error });
     }
   }
 
   async unmute(): Promise<void> {
     if (!this.currentCall) {
-      throw new Error('No active call to unmute');
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to unmute');
     }
 
     if (!this.currentSession) {
-      throw new Error('No active session to unmute');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to unmute');
     }
 
     if (this.currentCall.state !== CallState.Answered && this.currentCall.state !== CallState.Held) {
-      throw new Error(`Cannot unmute call in state: ${this.currentCall.state}. Call must be active.`);
+      throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot unmute call in state: ${this.currentCall.state}. Call must be active.`);
     }
 
     if (!this.currentCall.isMuted) {
-      throw new Error('Call is not muted');
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'Call is not muted');
     }
 
     try {
@@ -287,7 +291,118 @@ export class CallManager extends EventEmitter {
       };
       this.emit('callUnmuted', unmutedEventData);
     } catch (error) {
-      throw new Error(`Failed to unmute call: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to unmute call', { originalError: error });
+    }
+  }
+
+  async blindTransfer(targetUri: string): Promise<void> {
+    if (!this.currentCall) {
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No active call to transfer');
+    }
+
+    if (!this.currentSession) {
+      throw new CallSDKError(ErrorCode.INVALID_STATE, 'No active session to transfer');
+    }
+
+    if (this.currentCall.state !== CallState.Answered && this.currentCall.state !== CallState.Held) {
+      throw new CallSDKError(ErrorCode.INVALID_STATE, `Cannot transfer call in state: ${this.currentCall.state}. Call must be active.`);
+    }
+
+    if (!this.isValidUri(targetUri)) {
+      throw new CallSDKError(ErrorCode.INVALID_URI, 'Invalid target URI for transfer', { uri: targetUri });
+    }
+
+    try {
+      const referToUri = UserAgent.makeURI(targetUri);
+      if (!referToUri) {
+        throw new CallSDKError(ErrorCode.INVALID_URI, 'Failed to create target URI for transfer', { uri: targetUri });
+      }
+
+      const transferInitiatedData: TransferInitiatedEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        transferTarget: targetUri,
+        timestamp: Date.now()
+      };
+      this.emit('transferInitiated', transferInitiatedData);
+
+      await this.currentSession.refer(referToUri, {
+        requestDelegate: {
+          onAccept: () => {
+            console.log('Transfer accepted (202)');
+          },
+          onReject: (response) => {
+            const failedData: TransferFailedEventData = {
+              callId: this.currentCall!.callId,
+              targetUri: this.currentCall!.targetUri,
+              transferTarget: targetUri,
+              timestamp: Date.now(),
+              reason: response.message.reasonPhrase || 'Transfer rejected',
+              statusCode: response.message.statusCode
+            };
+            this.emit('transferFailed', failedData);
+          }
+        }
+      });
+
+      const notifyListener = (notification: any) => {
+        const body = notification.request.body;
+        if (body && typeof body === 'string') {
+          const statusMatch = body.match(/SIP\/2\.0\s+(\d+)/);
+          if (statusMatch) {
+            const statusCode = parseInt(statusMatch[1], 10);
+            
+            if (statusCode === 200) {
+              const succeededData: TransferSucceededEventData = {
+                callId: this.currentCall!.callId,
+                targetUri: this.currentCall!.targetUri,
+                transferTarget: targetUri,
+                timestamp: Date.now()
+              };
+              this.emit('transferSucceeded', succeededData);
+              
+              this.currentSession?.bye().catch(error => {
+                console.error('Failed to terminate session after successful transfer:', error);
+              });
+            } else if (statusCode >= 400) {
+              const failedData: TransferFailedEventData = {
+                callId: this.currentCall!.callId,
+                targetUri: this.currentCall!.targetUri,
+                transferTarget: targetUri,
+                timestamp: Date.now(),
+                reason: `Transfer failed with status ${statusCode}`,
+                statusCode
+              };
+              this.emit('transferFailed', failedData);
+            }
+          }
+        }
+      };
+
+      if (this.currentSession.delegate) {
+        const originalOnNotify = this.currentSession.delegate.onNotify;
+        this.currentSession.delegate.onNotify = (notification) => {
+          notifyListener(notification);
+          if (originalOnNotify) {
+            originalOnNotify.call(this.currentSession!.delegate, notification);
+          }
+        };
+      } else {
+        this.currentSession.delegate = {
+          onNotify: notifyListener
+        };
+      }
+
+    } catch (error) {
+      const failedData: TransferFailedEventData = {
+        callId: this.currentCall.callId,
+        targetUri: this.currentCall.targetUri,
+        transferTarget: targetUri,
+        timestamp: Date.now(),
+        reason: error instanceof Error ? error.message : 'Unknown error'
+      };
+      this.emit('transferFailed', failedData);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to transfer call', { originalError: error, targetUri });
     }
   }
 

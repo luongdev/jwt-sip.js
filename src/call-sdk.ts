@@ -4,7 +4,14 @@ import { RegistrationManager } from './registration-manager';
 import { CallManager } from './call-manager';
 import { AudioManager } from './audio-manager';
 import { EventEmitter } from './event-emitter';
+import { createMediaStreamFactory } from './media-stream-factory';
+import { CallSDKError, ErrorCode } from './types';
 import { UserAgent } from 'sip.js';
+import { 
+  SessionDescriptionHandler, 
+  defaultPeerConnectionConfiguration,
+  SessionDescriptionHandlerConfiguration 
+} from 'sip.js/lib/platform/web/session-description-handler';
 
 export class CallSDK extends EventEmitter {
   private static instance: CallSDK | null = null;
@@ -14,6 +21,7 @@ export class CallSDK extends EventEmitter {
   private audioManager: AudioManager;
   private userAgent: UserAgent | null = null;
   private isInitialized = false;
+  private isDisposed = false;
 
   private constructor() {
     super();
@@ -28,10 +36,14 @@ export class CallSDK extends EventEmitter {
       CallSDK.instance = new CallSDK();
     }
 
+    if (CallSDK.instance.isDisposed) {
+      throw new CallSDKError(ErrorCode.SDK_DISPOSED, 'SDK has been disposed. Create a new instance.');
+    }
+
     if (config && !CallSDK.instance.isInitialized) {
       const validation = CallSDK.instance.configManager.setConfig(config);
       if (!validation.isValid) {
-        throw new Error(`Invalid configuration: ${validation.errors.join(', ')}`);
+        throw new CallSDKError(ErrorCode.INVALID_CONFIG, `Invalid configuration: ${validation.errors.join(', ')}`, { errors: validation.errors });
       }
       
       CallSDK.instance.registrationManager = new RegistrationManager(undefined, registrationOptions);
@@ -49,138 +61,164 @@ export class CallSDK extends EventEmitter {
   }
 
   async register(extension: string, domain: string, token: string): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized. Call getInstance() with config first.');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized. Call getInstance() with config first.');
     }
     
     if (!this.userAgent) {
-      throw new Error('UserAgent not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'UserAgent not initialized');
     }
 
     return this.registrationManager.register(extension, domain, token);
   }
 
   updateToken(token: string): void {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     this.registrationManager.updateToken(token);
   }
 
   async unregister(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.registrationManager.unregister();
   }
 
   async makeCall(targetUri: string, options?: MakeCallOptions): Promise<CallSession> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.makeCall(targetUri, options);
   }
 
   async hangup(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.hangup();
   }
 
   async hold(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.hold();
   }
 
   async unhold(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.unhold();
   }
 
   async mute(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.mute();
   }
 
   async unmute(): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.callManager.unmute();
   }
 
-  async updateInputStream(newStream: MediaStream): Promise<void> {
+  async blindTransfer(targetUri: string): Promise<void> {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
+    }
+    
+    return this.callManager.blindTransfer(targetUri);
+  }
+
+  async updateInputStream(newStream: MediaStream): Promise<void> {
+    this.checkDisposed();
+    if (!this.isInitialized) {
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.audioManager.updateInputStream(newStream);
   }
 
   getInputStream(): MediaStream | null {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.audioManager.getInputStream();
   }
 
   getAudioContext(): AudioContext | null {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.audioManager.getAudioContext();
   }
 
   setInputVolume(volume: number): void {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     this.audioManager.setInputVolume(volume);
   }
 
   setOutputVolume(volume: number): void {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     this.audioManager.setOutputVolume(volume);
   }
 
   getInputVolume(): number {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.audioManager.getInputVolume();
   }
 
   getOutputVolume(): number {
+    this.checkDisposed();
     if (!this.isInitialized) {
-      throw new Error('SDK not initialized');
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
     return this.audioManager.getOutputVolume();
   }
 
   hasValidInputStream(): boolean {
+    this.checkDisposed();
     if (!this.isInitialized) {
       return false;
     }
@@ -189,6 +227,7 @@ export class CallSDK extends EventEmitter {
   }
 
   getInputStreamTracks(): MediaStreamTrack[] {
+    this.checkDisposed();
     if (!this.isInitialized) {
       return [];
     }
@@ -209,6 +248,12 @@ export class CallSDK extends EventEmitter {
     return this.configManager.getConfig();
   }
 
+  private checkDisposed(): void {
+    if (this.isDisposed) {
+      throw new CallSDKError(ErrorCode.SDK_DISPOSED, 'SDK has been disposed. Cannot perform operations on disposed SDK.');
+    }
+  }
+
   private setupEventForwarding(): void {
     this.callManager.on('callCreated', (data) => this.emit('callCreated', data));
     this.callManager.on('callRinging', (data) => this.emit('callRinging', data));
@@ -219,6 +264,9 @@ export class CallSDK extends EventEmitter {
     this.callManager.on('callResumed', (data) => this.emit('callResumed', data));
     this.callManager.on('callMuted', (data) => this.emit('callMuted', data));
     this.callManager.on('callUnmuted', (data) => this.emit('callUnmuted', data));
+    this.callManager.on('transferInitiated', (data) => this.emit('transferInitiated', data));
+    this.callManager.on('transferSucceeded', (data) => this.emit('transferSucceeded', data));
+    this.callManager.on('transferFailed', (data) => this.emit('transferFailed', data));
     
     this.audioManager.on('audioInputFailed', (data) => this.emit('audioInputFailed', data));
     this.audioManager.on('audioContextFailed', (data) => this.emit('audioContextFailed', data));
@@ -236,27 +284,7 @@ export class CallSDK extends EventEmitter {
   private initializeUserAgent(config: CallSDKConfig): void {
     try {
       const serverHostname = new URL(config.serverUrl).hostname;
-      
-      const customMediaStreamFactory = (constraints: MediaStreamConstraints): Promise<MediaStream> => {
-        console.log('Custom MediaStreamFactory called with constraints:', constraints);
-        
-        if (!constraints.audio && !constraints.video) {
-          return Promise.resolve(new MediaStream());
-        }
-        
-        const inputStream = this.audioManager.getInputStream();
-        if (inputStream && inputStream.getTracks().length > 0) {
-          console.log('Using AudioManager input stream with', inputStream.getTracks().length, 'tracks');
-          return Promise.resolve(inputStream);
-        }
-        
-        console.warn('No input stream available from AudioManager, falling back to getUserMedia');
-        if (navigator.mediaDevices === undefined) {
-          return Promise.reject(new Error('Media devices not available in insecure contexts.'));
-        }
-        
-        return navigator.mediaDevices.getUserMedia(constraints);
-      };
+      const mediaStreamFactory = createMediaStreamFactory(this.audioManager);
       
       this.userAgent = new UserAgent({
         uri: UserAgent.makeURI(`sip:transport@${serverHostname}`),
@@ -265,11 +293,19 @@ export class CallSDK extends EventEmitter {
         },
         logLevel: (config.logLevel as any) || 'warn',
         sessionDescriptionHandlerFactory: (session: any, options?: any) => {
-          const SessionDescriptionHandler = (window as any).SIP.Web.SessionDescriptionHandler;
+          const iceGatheringTimeout = options?.iceGatheringTimeout !== undefined ? options.iceGatheringTimeout : 5000;
+          const sessionDescriptionHandlerConfiguration: SessionDescriptionHandlerConfiguration = {
+            iceGatheringTimeout,
+            peerConnectionConfiguration: {
+              ...defaultPeerConnectionConfiguration(),
+              ...options?.peerConnectionConfiguration
+            }
+          };
+          
           return new SessionDescriptionHandler(
             session.userAgent.getLogger('sip.SessionDescriptionHandler'),
-            customMediaStreamFactory,
-            options
+            mediaStreamFactory,
+            sessionDescriptionHandlerConfiguration
           );
         },
         delegate: {
@@ -296,24 +332,60 @@ export class CallSDK extends EventEmitter {
   }
 
   async dispose(): Promise<void> {
-    if (this.registrationManager) {
-      this.registrationManager.dispose();
+    if (this.isDisposed) {
+      console.warn('SDK already disposed');
+      return;
     }
-    
-    if (this.callManager) {
-      this.callManager.dispose();
+
+    try {
+      if (this.callManager && this.callManager.getCurrentCall()) {
+        try {
+          await this.callManager.hangup();
+        } catch (error) {
+          console.warn('Failed to hangup active call during dispose:', error);
+        }
+      }
+
+      if (this.registrationManager && this.registrationManager.isRegistered()) {
+        try {
+          await this.registrationManager.unregister();
+        } catch (error) {
+          console.warn('Failed to unregister during dispose:', error);
+        }
+      }
+
+      if (this.registrationManager) {
+        this.registrationManager.dispose();
+      }
+      
+      if (this.callManager) {
+        this.callManager.dispose();
+      }
+      
+      if (this.audioManager) {
+        this.audioManager.dispose();
+      }
+      
+      if (this.userAgent) {
+        try {
+          await this.userAgent.stop();
+        } catch (error) {
+          console.warn('Failed to stop UserAgent during dispose:', error);
+        }
+        this.userAgent = null;
+      }
+
+      this.removeAllListeners();
+      
+      this.isInitialized = false;
+      this.isDisposed = true;
+      
+      this.emit('disposed', { timestamp: Date.now() });
+      
+      CallSDK.instance = null;
+    } catch (error) {
+      console.error('Error during SDK disposal:', error);
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to dispose SDK', { originalError: error });
     }
-    
-    if (this.audioManager) {
-      this.audioManager.dispose();
-    }
-    
-    if (this.userAgent) {
-      await this.userAgent.stop();
-      this.userAgent = null;
-    }
-    
-    this.isInitialized = false;
-    CallSDK.instance = null;
   }
 }

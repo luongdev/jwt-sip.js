@@ -80,6 +80,20 @@ export interface CallMutedEventData extends CallEventData {
 export interface CallUnmutedEventData extends CallEventData {
 }
 
+export interface TransferInitiatedEventData extends CallEventData {
+  transferTarget: string;
+}
+
+export interface TransferSucceededEventData extends CallEventData {
+  transferTarget: string;
+}
+
+export interface TransferFailedEventData extends CallEventData {
+  transferTarget: string;
+  reason: string;
+  statusCode?: number;
+}
+
 export interface AudioInputFailedEventData {
   error: string;
   timestamp: number;
@@ -93,4 +107,52 @@ export interface AudioContextFailedEventData {
 export interface AudioProcessingFailedEventData {
   error: string;
   timestamp: number;
+}
+
+export enum ErrorCode {
+  INVALID_CONFIG = 'INVALID_CONFIG',
+  INVALID_URI = 'INVALID_URI',
+  INVALID_STATE = 'INVALID_STATE',
+  CALL_IN_PROGRESS = 'CALL_IN_PROGRESS',
+  NO_ACTIVE_CALL = 'NO_ACTIVE_CALL',
+  REGISTRATION_FAILED = 'REGISTRATION_FAILED',
+  CALL_FAILED = 'CALL_FAILED',
+  OPERATION_FAILED = 'OPERATION_FAILED',
+  SDK_DISPOSED = 'SDK_DISPOSED',
+  SDK_NOT_INITIALIZED = 'SDK_NOT_INITIALIZED',
+  AUTHENTICATION_FAILED = 'AUTHENTICATION_FAILED',
+  NETWORK_ERROR = 'NETWORK_ERROR',
+  TIMEOUT = 'TIMEOUT',
+  PERMISSION_DENIED = 'PERMISSION_DENIED'
+}
+
+export interface SdkError {
+  code: ErrorCode;
+  message: string;
+  details?: any;
+  timestamp: number;
+}
+
+export class CallSDKError extends Error {
+  public readonly code: ErrorCode;
+  public readonly details?: any;
+  public readonly timestamp: number;
+
+  constructor(code: ErrorCode, message: string, details?: any) {
+    super(message);
+    this.name = 'CallSDKError';
+    this.code = code;
+    this.details = details;
+    this.timestamp = Date.now();
+    Object.setPrototypeOf(this, CallSDKError.prototype);
+  }
+
+  toJSON(): SdkError {
+    return {
+      code: this.code,
+      message: this.message,
+      details: this.details,
+      timestamp: this.timestamp
+    };
+  }
 }

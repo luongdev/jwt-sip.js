@@ -1,6 +1,6 @@
 import { AudioManager } from './audio-manager';
 
-export function createCustomMediaStreamFactory(audioManager: AudioManager) {
+export function createMediaStreamFactory(audioManager: AudioManager) {
   return (constraints: MediaStreamConstraints): Promise<MediaStream> => {
     console.log('Custom MediaStreamFactory called with constraints:', constraints);
     
