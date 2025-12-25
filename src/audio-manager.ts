@@ -113,6 +113,12 @@ export class AudioManager extends EventEmitter {
     }
 
     console.log('[AudioManager] connectRemoteAudio called, stream tracks:', remoteStream.getTracks().length);
+    console.log('[AudioManager] AudioContext state:', this.audioContext.state);
+
+    if (this.audioContext.state === 'suspended') {
+      console.log('[AudioManager] Resuming suspended AudioContext');
+      await this.audioContext.resume();
+    }
 
     try {
       if (this.remoteMediaSource) {
@@ -131,7 +137,7 @@ export class AudioManager extends EventEmitter {
       console.log('[AudioManager] Connecting remote source to output gain node');
       this.remoteMediaSource.connect(this.outputGainNode);
       
-      console.log('[AudioManager] Remote audio connected successfully');
+      console.log('[AudioManager] Remote audio connected successfully, AudioContext state:', this.audioContext.state);
     } catch (error) {
       console.error('[AudioManager] connectRemoteAudio failed:', error);
       const failedEventData: AudioProcessingFailedEventData = {
