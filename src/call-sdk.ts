@@ -323,7 +323,38 @@ export class CallSDK extends EventEmitter {
 
   private handleIncomingCall(invitation: any): void {
     this.pendingInvitation = invitation;
+    
+    const autoAnswerHeader = invitation.request.getHeader('X-Auto-Answer');
+    const callInfoHeader = invitation.request.getHeader('Call-Info');
+    const alertInfoHeader = invitation.request.getHeader('Alert-Info');
+    
+    let shouldAutoAnswer = false;
+    
+    if (autoAnswerHeader && autoAnswerHeader.toLowerCase() === 'true') {
+      shouldAutoAnswer = true;
+      console.log('[CallSDK] Auto-answer detected via X-Auto-Answer header');
+    }
+    
+    if (callInfoHeader && callInfoHeader.toLowerCase().includes('answer-after=0')) {
+      shouldAutoAnswer = true;
+      console.log('[CallSDK] Auto-answer detected via Call-Info header');
+    }
+    
+    if (alertInfoHeader && alertInfoHeader.toLowerCase().includes('auto answer')) {
+      shouldAutoAnswer = true;
+      console.log('[CallSDK] Auto-answer detected via Alert-Info header');
+    }
+    
     this.callManager.handleIncomingInvitation(invitation);
+    
+    if (shouldAutoAnswer) {
+      console.log('[CallSDK] Auto-answering incoming call');
+      setTimeout(() => {
+        this.acceptCall().catch(error => {
+          console.error('[CallSDK] Auto-answer failed:', error);
+        });
+      }, 100);
+    }
   }
 
   private setupEventForwarding(): void {

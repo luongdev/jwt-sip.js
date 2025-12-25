@@ -349,12 +349,14 @@
           <select id="audioInputMode">
             <option value="default" selected>Default (Auto)</option>
             <option value="deviceId">Specific Device ID</option>
+            <option value="perCall">Per-Call Stream (Manual)</option>
           </select>
         </div>
         <div class="form-group" id="deviceIdGroup" style="display: none;">
-          <label>Audio Device ID</label>
-          <input type="text" id="audioDeviceId" placeholder="Enter device ID">
-          <button class="btn btn-secondary" id="listDevicesBtn" style="margin-top: 8px;">List Devices</button>
+          <label>Audio Device</label>
+          <select id="audioDeviceSelect">
+            <option value="">Loading devices...</option>
+          </select>
         </div>
         <button class="btn btn-primary" id="initBtn">Initialize SDK</button>
       </div>
@@ -483,6 +485,28 @@
     let sdk = null;
     let callDurationInterval = null;
     let callStartTime = null;
+    let currentInputMode = 'default';
+
+    async function loadAudioDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(d => d.kind === 'audioinput');
+        
+        const select = document.getElementById('audioDeviceSelect');
+        select.innerHTML = '<option value="">Default Device</option>';
+        
+        audioInputs.forEach(device => {
+          const option = document.createElement('option');
+          option.value = device.deviceId;
+          option.textContent = device.label || `Microphone ${device.deviceId.substring(0, 8)}`;
+          select.appendChild(option);
+        });
+        
+        logEvent('info', `Loaded ${audioInputs.length} audio devices`);
+      } catch (error) {
+        logEvent('error', 'Failed to load audio devices', error);
+      }
+    }
 
     async function initializeSDK() {
       try {
@@ -493,10 +517,10 @@
           logLevel: document.getElementById('logLevel').value
         };
 
-        const audioInputMode = document.getElementById('audioInputMode').value;
+        currentInputMode = document.getElementById('audioInputMode').value;
         
-        if (audioInputMode === 'deviceId') {
-          const deviceId = document.getElementById('audioDeviceId').value;
+        if (currentInputMode === 'deviceId') {
+          const deviceId = document.getElementById('audioDeviceSelect').value;
           if (deviceId) {
             config.audioDeviceId = deviceId;
             logEvent('info', 'Using audio device ID:', deviceId);
@@ -520,25 +544,6 @@
       } catch (error) {
         logEvent('error', 'SDK initialization failed', error);
         alert('Failed to initialize SDK: ' + error.message);
-      }
-    }
-
-    async function listDevices() {
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const audioInputs = devices.filter(d => d.kind === 'audioinput');
-        
-        let message = 'Audio Input Devices:\n\n';
-        audioInputs.forEach((device, index) => {
-          message += `${index + 1}. ${device.label || 'Unknown Device'}\n`;
-          message += `   ID: ${device.deviceId}\n\n`;
-        });
-        
-        alert(message);
-        logEvent('info', 'Audio devices listed', audioInputs);
-      } catch (error) {
-        logEvent('error', 'Failed to list devices', error);
-        alert('Failed to list devices: ' + error.message);
       }
     }
 
@@ -662,6 +667,7 @@
       sdk.acceptCall().then(() => {
         logEvent('success', 'Call accepted');
         document.getElementById('incomingCallModal').classList.remove('active');
+        enableCallControls(true);
       }).catch(error => {
         logEvent('error', 'Failed to accept call', error);
       });
@@ -706,8 +712,6 @@
         if (data.direction === 'inbound') {
           document.getElementById('incomingCallFrom').textContent = 'From: ' + (data.targetUri || 'Unknown');
           document.getElementById('incomingCallModal').classList.add('active');
-        } else {
-          enableCallControls(true);
         }
         
         updateAudioStatus();
@@ -721,8 +725,10 @@
       sdk.on('callAnswered', (data) => {
         logEvent('callAnswered', 'Call Answered', data);
         updateCallState('Answered');
+        enableCallControls(true);
         startCallDuration();
         updateAudioStatus();
+        document.getElementById('incomingCallModal').classList.remove('active');
       });
 
       sdk.on('callEnded', (data) => {
@@ -823,10 +829,15 @@
     function updateAudioStatus() {
       if (!sdk) return;
       
-      const deviceId = sdk.getAudioDeviceId();
-      const status = deviceId 
-        ? `✅ Using device: ${deviceId.substring(0, 20)}...`
-        : '✅ Using default device';
+      let status = '';
+      if (currentInputMode === 'perCall') {
+        status = '✅ Per-call stream mode';
+      } else {
+        const deviceId = sdk.getAudioDeviceId();
+        status = deviceId 
+          ? `✅ Device: ${deviceId.substring(0, 20)}...`
+          : '✅ Default device';
+      }
       
       document.getElementById('audioStatus').textContent = status;
     }
@@ -867,7 +878,6 @@
     document.getElementById('clearLogBtn').addEventListener('click', clearLog);
     document.getElementById('acceptCallBtn').addEventListener('click', acceptCall);
     document.getElementById('rejectCallBtn').addEventListener('click', rejectCall);
-    document.getElementById('listDevicesBtn').addEventListener('click', listDevices);
     
     // Setup volume slider event listeners
     document.getElementById('inputVolume').addEventListener('input', (e) => setInputVolume(e.target.value));
@@ -877,7 +887,13 @@
     document.getElementById('audioInputMode').addEventListener('change', (e) => {
       const deviceIdGroup = document.getElementById('deviceIdGroup');
       deviceIdGroup.style.display = e.target.value === 'deviceId' ? 'block' : 'none';
+      if (e.target.value === 'deviceId') {
+        loadAudioDevices();
+      }
     });
+
+    // Load devices on page load
+    loadAudioDevices();
 
     window.logEvent = logEvent;
   </script>
