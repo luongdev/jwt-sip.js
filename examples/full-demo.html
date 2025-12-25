@@ -344,7 +344,7 @@
             <option value="debug">Debug</option>
           </select>
         </div>
-        <button class="btn btn-primary" id="initBtn" onclick="initializeSDK()">Initialize SDK</button>
+        <button class="btn btn-primary" id="initBtn">Initialize SDK</button>
       </div>
 
       <!-- Registration -->
@@ -363,8 +363,8 @@
           <input type="text" id="token" value="your-jwt-token" placeholder="JWT Token">
         </div>
         <div class="button-group">
-          <button class="btn btn-success" id="registerBtn" onclick="register()" disabled>Register</button>
-          <button class="btn btn-danger" id="unregisterBtn" onclick="unregister()" disabled>Unregister</button>
+          <button class="btn btn-success" id="registerBtn" disabled>Register</button>
+          <button class="btn btn-danger" id="unregisterBtn" disabled>Unregister</button>
         </div>
       </div>
 
@@ -384,7 +384,7 @@
             <input type="checkbox" id="trace"> Enable Trace
           </label>
         </div>
-        <button class="btn btn-primary" id="callBtn" onclick="makeCall()" disabled>Make Call</button>
+        <button class="btn btn-primary" id="callBtn" disabled>Make Call</button>
       </div>
 
       <!-- Call Control -->
@@ -405,11 +405,11 @@
           </div>
         </div>
         <div class="button-group">
-          <button class="btn btn-danger" id="hangupBtn" onclick="hangup()" disabled>Hangup</button>
-          <button class="btn btn-warning" id="holdBtn" onclick="hold()" disabled>Hold</button>
-          <button class="btn btn-warning" id="unholdBtn" onclick="unhold()" disabled>Unhold</button>
-          <button class="btn btn-secondary" id="muteBtn" onclick="mute()" disabled>Mute</button>
-          <button class="btn btn-secondary" id="unmuteBtn" onclick="unmute()" disabled>Unmute</button>
+          <button class="btn btn-danger" id="hangupBtn" disabled>Hangup</button>
+          <button class="btn btn-warning" id="holdBtn" disabled>Hold</button>
+          <button class="btn btn-warning" id="unholdBtn" disabled>Unhold</button>
+          <button class="btn btn-secondary" id="muteBtn" disabled>Mute</button>
+          <button class="btn btn-secondary" id="unmuteBtn" disabled>Unmute</button>
         </div>
       </div>
 
@@ -420,7 +420,7 @@
           <label>Transfer Target</label>
           <input type="text" id="transferTarget" value="sip:1003@your-domain.com" placeholder="sip:user@domain">
         </div>
-        <button class="btn btn-warning" id="transferBtn" onclick="transfer()" disabled>Blind Transfer</button>
+        <button class="btn btn-warning" id="transferBtn" disabled>Blind Transfer</button>
       </div>
 
       <!-- Audio Control -->
@@ -428,12 +428,12 @@
         <h2>🔊 Audio Control</h2>
         <div class="volume-control">
           <label>Input Volume:</label>
-          <input type="range" id="inputVolume" min="0" max="100" value="100" oninput="setInputVolume(this.value)">
+          <input type="range" id="inputVolume" min="0" max="100" value="100">
           <span class="volume-value" id="inputVolumeValue">100%</span>
         </div>
         <div class="volume-control">
           <label>Output Volume:</label>
-          <input type="range" id="outputVolume" min="0" max="100" value="100" oninput="setOutputVolume(this.value)">
+          <input type="range" id="outputVolume" min="0" max="100" value="100">
           <span class="volume-value" id="outputVolumeValue">100%</span>
         </div>
         <div class="form-group">
@@ -448,7 +448,7 @@
     <!-- Event Log -->
     <div class="card full-width">
       <h2>📋 Event Log</h2>
-      <button class="btn btn-secondary" onclick="clearLog()" style="margin-bottom: 12px;">Clear Log</button>
+      <button class="btn btn-secondary" id="clearLogBtn" style="margin-bottom: 12px;">Clear Log</button>
       <div id="eventLog" class="event-log"></div>
     </div>
   </div>
@@ -459,8 +459,8 @@
       <h3>📞 Incoming Call</h3>
       <p id="incomingCallFrom">From: Unknown</p>
       <div class="button-group">
-        <button class="btn btn-success" onclick="acceptCall()">Accept</button>
-        <button class="btn btn-danger" onclick="rejectCall()">Reject</button>
+        <button class="btn btn-success" id="acceptCallBtn">Accept</button>
+        <button class="btn btn-danger" id="rejectCallBtn">Reject</button>
       </div>
     </div>
   </div>
@@ -472,10 +472,7 @@
     let callDurationInterval = null;
     let callStartTime = null;
 
-    window.CallSDK = CallSDK;
-    window.sdk = sdk;
-
-    window.initializeSDK = async function() {
+    async function initializeSDK() {
       try {
         const config = {
           serverUrl: document.getElementById('serverUrl').value,
@@ -487,7 +484,6 @@
         logEvent('info', 'Initializing SDK...', config);
         
         sdk = CallSDK.getInstance(config);
-        window.sdk = sdk;
 
         setupEventListeners();
 
@@ -503,9 +499,9 @@
         logEvent('error', 'SDK initialization failed', error);
         alert('Failed to initialize SDK: ' + error.message);
       }
-    };
+    }
 
-    window.register = async function() {
+    async function register() {
       try {
         const extension = document.getElementById('extension').value;
         const domain = document.getElementById('domain').value;
@@ -520,9 +516,9 @@
         logEvent('error', 'Registration failed', error);
         alert('Registration failed: ' + error.message);
       }
-    };
+    }
 
-    window.unregister = async function() {
+    async function unregister() {
       try {
         logEvent('info', 'Unregistering...');
         await sdk.unregister();
@@ -530,9 +526,9 @@
       } catch (error) {
         logEvent('error', 'Unregister failed', error);
       }
-    };
+    }
 
-    window.makeCall = async function() {
+    async function makeCall() {
       try {
         const targetUri = document.getElementById('targetUri').value;
         const did = document.getElementById('did').value;
@@ -551,54 +547,54 @@
         logEvent('error', 'Make call failed', error);
         alert('Failed to make call: ' + error.message);
       }
-    };
+    }
 
-    window.hangup = async function() {
+    async function hangup() {
       try {
         logEvent('info', 'Hanging up...');
         await sdk.hangup();
       } catch (error) {
         logEvent('error', 'Hangup failed', error);
       }
-    };
+    }
 
-    window.hold = async function() {
+    async function hold() {
       try {
         logEvent('info', 'Holding call...');
         await sdk.hold();
       } catch (error) {
         logEvent('error', 'Hold failed', error);
       }
-    };
+    }
 
-    window.unhold = async function() {
+    async function unhold() {
       try {
         logEvent('info', 'Unholding call...');
         await sdk.unhold();
       } catch (error) {
         logEvent('error', 'Unhold failed', error);
       }
-    };
+    }
 
-    window.mute = async function() {
+    async function mute() {
       try {
         logEvent('info', 'Muting call...');
         await sdk.mute();
       } catch (error) {
         logEvent('error', 'Mute failed', error);
       }
-    };
+    }
 
-    window.unmute = async function() {
+    async function unmute() {
       try {
         logEvent('info', 'Unmuting call...');
         await sdk.unmute();
       } catch (error) {
         logEvent('error', 'Unmute failed', error);
       }
-    };
+    }
 
-    window.transfer = async function() {
+    async function transfer() {
       try {
         const transferTarget = document.getElementById('transferTarget').value;
         logEvent('info', 'Transferring call...', { transferTarget });
@@ -607,35 +603,35 @@
         logEvent('error', 'Transfer failed', error);
         alert('Transfer failed: ' + error.message);
       }
-    };
+    }
 
-    window.setInputVolume = function(value) {
+    function setInputVolume(value) {
       if (sdk) {
         sdk.setInputVolume(value / 100);
         document.getElementById('inputVolumeValue').textContent = value + '%';
       }
-    };
+    }
 
-    window.setOutputVolume = function(value) {
+    function setOutputVolume(value) {
       if (sdk) {
         sdk.setOutputVolume(value / 100);
         document.getElementById('outputVolumeValue').textContent = value + '%';
       }
-    };
+    }
 
-    window.acceptCall = function() {
+    function acceptCall() {
       logEvent('info', 'Accept call not yet implemented');
       document.getElementById('incomingCallModal').classList.remove('active');
-    };
+    }
 
-    window.rejectCall = function() {
+    function rejectCall() {
       logEvent('info', 'Reject call not yet implemented');
       document.getElementById('incomingCallModal').classList.remove('active');
-    };
+    }
 
-    window.clearLog = function() {
+    function clearLog() {
       document.getElementById('eventLog').innerHTML = '';
-    };
+    }
 
     function setupEventListeners() {
       sdk.on('registered', (data) => {
@@ -802,6 +798,25 @@
         log.removeChild(log.lastChild);
       }
     }
+
+    // Setup button event listeners
+    document.getElementById('initBtn').addEventListener('click', initializeSDK);
+    document.getElementById('registerBtn').addEventListener('click', register);
+    document.getElementById('unregisterBtn').addEventListener('click', unregister);
+    document.getElementById('callBtn').addEventListener('click', makeCall);
+    document.getElementById('hangupBtn').addEventListener('click', hangup);
+    document.getElementById('holdBtn').addEventListener('click', hold);
+    document.getElementById('unholdBtn').addEventListener('click', unhold);
+    document.getElementById('muteBtn').addEventListener('click', mute);
+    document.getElementById('unmuteBtn').addEventListener('click', unmute);
+    document.getElementById('transferBtn').addEventListener('click', transfer);
+    document.getElementById('clearLogBtn').addEventListener('click', clearLog);
+    document.getElementById('acceptCallBtn').addEventListener('click', acceptCall);
+    document.getElementById('rejectCallBtn').addEventListener('click', rejectCall);
+    
+    // Setup volume slider event listeners
+    document.getElementById('inputVolume').addEventListener('input', (e) => setInputVolume(e.target.value));
+    document.getElementById('outputVolume').addEventListener('input', (e) => setOutputVolume(e.target.value));
 
     window.logEvent = logEvent;
   </script>
