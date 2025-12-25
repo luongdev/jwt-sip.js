@@ -121,15 +121,6 @@ export class AudioManager extends EventEmitter {
       document.body.appendChild(this.remoteAudioElement);
       
       await this.remoteAudioElement.play();
-      
-      if (this.audioContext && this.outputGainNode) {
-        try {
-          this.remoteMediaSource = this.audioContext.createMediaElementSource(this.remoteAudioElement);
-          this.remoteMediaSource.connect(this.outputGainNode);
-        } catch (error) {
-          console.warn('Failed to connect to AudioContext, using direct audio playback:', error);
-        }
-      }
     } catch (error) {
       const failedEventData: AudioProcessingFailedEventData = {
         error: error instanceof Error ? error.message : 'Failed to connect remote audio',
@@ -141,11 +132,6 @@ export class AudioManager extends EventEmitter {
   }
 
   disconnectRemoteAudio(): void {
-    if (this.remoteMediaSource) {
-      this.remoteMediaSource.disconnect();
-      this.remoteMediaSource = null;
-    }
-
     if (this.remoteAudioElement) {
       this.remoteAudioElement.pause();
       this.remoteAudioElement.srcObject = null;
@@ -153,6 +139,11 @@ export class AudioManager extends EventEmitter {
         this.remoteAudioElement.parentNode.removeChild(this.remoteAudioElement);
       }
       this.remoteAudioElement = null;
+    }
+    
+    if (this.remoteMediaSource) {
+      this.remoteMediaSource.disconnect();
+      this.remoteMediaSource = null;
     }
   }
 
