@@ -1,4 +1,4 @@
-import { UserAgent, Registerer, RegistererOptions } from 'sip.js';
+import { UserAgent, Registerer, RegistererOptions, URI } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
 import { RegistrationState } from './enums';
 import type { JwtPayload, RegistrationOptions } from './types';
@@ -148,8 +148,10 @@ export class RegistrationManager extends EventEmitter {
 
       if (this.userAgent?.['userAgentCore']?.['configuration']) {
         this.userAgent['userAgentCore']['configuration'].aor = ruri!;
-        this.userAgent['userAgentCore']['configuration'].contact.uri = ruri!;
         this.userAgent['userAgentCore']['configuration'].viaHost = this.currentDomain!;
+        const transport = this.userAgent.transport.protocol.toLowerCase();
+        this.userAgent['userAgentCore']['configuration'].contact.uri = 
+          new URI('sip', this.currentExtension!, this.currentDomain!, undefined, { transport });
       }
 
       // @ts-ignore
