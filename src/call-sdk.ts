@@ -167,7 +167,10 @@ export class CallSDK extends EventEmitter {
     }
 
     try {
-      await this.pendingInvitation.accept({
+      const invitation = this.pendingInvitation;
+      this.pendingInvitation = null;
+      
+      await invitation.accept({
         sessionDescriptionHandlerOptions: {
           constraints: {
             audio: true,
@@ -175,7 +178,6 @@ export class CallSDK extends EventEmitter {
           }
         }
       });
-      this.pendingInvitation = null;
     } catch (error) {
       throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to accept call', { originalError: error });
     }
