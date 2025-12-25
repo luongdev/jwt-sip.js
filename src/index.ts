@@ -28,7 +28,6 @@ export type {
   TransferSucceededEventData,
   TransferFailedEventData,
   AudioInputFailedEventData,
-  AudioContextFailedEventData,
   AudioProcessingFailedEventData,
   SdkError
 } from './types';

@@ -201,13 +201,13 @@ export class CallSDK extends EventEmitter {
     }
   }
 
-  async updateInputStream(newStream: MediaStream): Promise<void> {
+  async updateInputStream(_newStream: MediaStream): Promise<void> {
     this.checkDisposed();
     if (!this.isInitialized) {
       throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
-    return this.audioManager.updateInputStream(newStream);
+    console.warn('[CallSDK] updateInputStream is deprecated. Input streams are now created per call.');
   }
 
   getInputStream(): MediaStream | null {
@@ -216,16 +216,17 @@ export class CallSDK extends EventEmitter {
       throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
-    return this.audioManager.getInputStream();
+    console.warn('[CallSDK] getInputStream is deprecated. Input streams are now created per call.');
+    return null;
   }
 
-  getAudioContext(): AudioContext | null {
+  getRemoteAudioElement(): HTMLAudioElement | null {
     this.checkDisposed();
     if (!this.isInitialized) {
       throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
     }
     
-    return this.audioManager.getAudioContext();
+    return this.audioManager.getRemoteAudioElement();
   }
 
   setInputVolume(volume: number): void {
@@ -264,13 +265,31 @@ export class CallSDK extends EventEmitter {
     return this.audioManager.getOutputVolume();
   }
 
+  setAudioDeviceId(deviceId: string): void {
+    this.checkDisposed();
+    if (!this.isInitialized) {
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
+    }
+    
+    this.audioManager.setAudioDeviceId(deviceId);
+  }
+
+  getAudioDeviceId(): string | null {
+    this.checkDisposed();
+    if (!this.isInitialized) {
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
+    }
+    
+    return this.audioManager.getAudioDeviceId();
+  }
+
   hasValidInputStream(): boolean {
     this.checkDisposed();
     if (!this.isInitialized) {
       return false;
     }
     
-    return this.audioManager.hasValidInputStream();
+    return true;
   }
 
   getInputStreamTracks(): MediaStreamTrack[] {
@@ -279,7 +298,8 @@ export class CallSDK extends EventEmitter {
       return [];
     }
     
-    return this.audioManager.getInputStreamTracks();
+    console.warn('[CallSDK] getInputStreamTracks is deprecated. Input streams are now created per call.');
+    return [];
   }
 
   getState(): SdkState {
@@ -326,13 +346,12 @@ export class CallSDK extends EventEmitter {
     this.callManager.on('transferFailed', (data) => this.emit('transferFailed', data));
     
     this.audioManager.on('audioInputFailed', (data) => this.emit('audioInputFailed', data));
-    this.audioManager.on('audioContextFailed', (data) => this.emit('audioContextFailed', data));
     this.audioManager.on('audioProcessingFailed', (data) => this.emit('audioProcessingFailed', data));
   }
 
   private async initializeAudio(config: CallSDKConfig): Promise<void> {
     try {
-      await this.audioManager.initialize(config.audioInputStream, config.audioContext);
+      await this.audioManager.initialize(config.audioDeviceId, config.remoteAudioElement);
     } catch (error) {
       console.warn('Audio initialization failed:', error);
     }

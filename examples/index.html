@@ -344,6 +344,18 @@
             <option value="debug">Debug</option>
           </select>
         </div>
+        <div class="form-group">
+          <label>Audio Input Mode</label>
+          <select id="audioInputMode">
+            <option value="default" selected>Default (Auto)</option>
+            <option value="deviceId">Specific Device ID</option>
+          </select>
+        </div>
+        <div class="form-group" id="deviceIdGroup" style="display: none;">
+          <label>Audio Device ID</label>
+          <input type="text" id="audioDeviceId" placeholder="Enter device ID">
+          <button class="btn btn-secondary" id="listDevicesBtn" style="margin-top: 8px;">List Devices</button>
+        </div>
         <button class="btn btn-primary" id="initBtn">Initialize SDK</button>
       </div>
 
@@ -373,7 +385,7 @@
         <h2>📞 Outbound Call</h2>
         <div class="form-group">
           <label>Target URI</label>
-          <input type="text" id="targetUri" value="sip:1002@luongdev.me" placeholder="sip:user@domain or +1234567890">
+          <input type="text" id="targetUri" value="sip:9664@luongdev.me" placeholder="sip:user@domain or +1234567890">
         </div>
         <div class="form-group">
           <label>DID (Optional)</label>
@@ -481,21 +493,15 @@
           logLevel: document.getElementById('logLevel').value
         };
 
-        logEvent('info', 'Requesting microphone access...');
+        const audioInputMode = document.getElementById('audioInputMode').value;
         
-        // Request microphone access first
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+        if (audioInputMode === 'deviceId') {
+          const deviceId = document.getElementById('audioDeviceId').value;
+          if (deviceId) {
+            config.audioDeviceId = deviceId;
+            logEvent('info', 'Using audio device ID:', deviceId);
           }
-        });
-        
-        logEvent('success', 'Microphone access granted');
-        
-        // Add the audio stream to config
-        config.audioInputStream = stream;
+        }
 
         logEvent('info', 'Initializing SDK...', config);
         
@@ -508,13 +514,31 @@
         document.getElementById('initBtn').disabled = true;
         document.getElementById('registerBtn').disabled = false;
 
-        // Update audio status after a short delay to ensure initialization is complete
         setTimeout(() => updateAudioStatus(), 100);
 
         logEvent('success', 'SDK initialized successfully');
       } catch (error) {
         logEvent('error', 'SDK initialization failed', error);
         alert('Failed to initialize SDK: ' + error.message);
+      }
+    }
+
+    async function listDevices() {
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioInputs = devices.filter(d => d.kind === 'audioinput');
+        
+        let message = 'Audio Input Devices:\n\n';
+        audioInputs.forEach((device, index) => {
+          message += `${index + 1}. ${device.label || 'Unknown Device'}\n`;
+          message += `   ID: ${device.deviceId}\n\n`;
+        });
+        
+        alert(message);
+        logEvent('info', 'Audio devices listed', audioInputs);
+      } catch (error) {
+        logEvent('error', 'Failed to list devices', error);
+        alert('Failed to list devices: ' + error.message);
       }
     }
 
@@ -799,11 +823,10 @@
     function updateAudioStatus() {
       if (!sdk) return;
       
-      const hasInput = sdk.hasValidInputStream();
-      const tracks = sdk.getInputStreamTracks();
-      const status = hasInput 
-        ? `✅ Ready (${tracks.length} track${tracks.length !== 1 ? 's' : ''})`
-        : '⚠️ No input stream';
+      const deviceId = sdk.getAudioDeviceId();
+      const status = deviceId 
+        ? `✅ Using device: ${deviceId.substring(0, 20)}...`
+        : '✅ Using default device';
       
       document.getElementById('audioStatus').textContent = status;
     }
@@ -844,10 +867,17 @@
     document.getElementById('clearLogBtn').addEventListener('click', clearLog);
     document.getElementById('acceptCallBtn').addEventListener('click', acceptCall);
     document.getElementById('rejectCallBtn').addEventListener('click', rejectCall);
+    document.getElementById('listDevicesBtn').addEventListener('click', listDevices);
     
     // Setup volume slider event listeners
     document.getElementById('inputVolume').addEventListener('input', (e) => setInputVolume(e.target.value));
     document.getElementById('outputVolume').addEventListener('input', (e) => setOutputVolume(e.target.value));
+
+    // Setup audio input mode change
+    document.getElementById('audioInputMode').addEventListener('change', (e) => {
+      const deviceIdGroup = document.getElementById('deviceIdGroup');
+      deviceIdGroup.style.display = e.target.value === 'deviceId' ? 'block' : 'none';
+    });
 
     window.logEvent = logEvent;
   </script>

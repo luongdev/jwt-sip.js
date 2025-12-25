@@ -1,6 +1,19 @@
-import { UserAgent, Inviter, InviterOptions, Session, Invitation } from 'sip.js';
+import { UserAgent, Inviter, InviterOptions, Session, Invitation, SessionState } from 'sip.js';
 import { v7 as uuidv7 } from 'uuid';
-import type { MakeCallOptions, CallSession, CallCreatedEventData, CallEndedEventData, CallFailedEventData, CallHeldEventData, CallResumedEventData, CallMutedEventData, CallUnmutedEventData, TransferInitiatedEventData, TransferSucceededEventData, TransferFailedEventData } from './types';
+import type { 
+  MakeCallOptions, 
+  CallSession, 
+  CallCreatedEventData, 
+  CallEndedEventData, 
+  CallFailedEventData, 
+  CallHeldEventData, 
+  CallResumedEventData, 
+  CallMutedEventData, 
+  CallUnmutedEventData, 
+  TransferInitiatedEventData, 
+  TransferSucceededEventData, 
+  TransferFailedEventData,
+} from './types';
 import { CallState } from './enums';
 import { EventEmitter } from './event-emitter';
 import { CallSDKError, ErrorCode } from './types';
@@ -31,10 +44,6 @@ export class CallManager extends EventEmitter {
 
     if (!this.isValidUri(targetUri)) {
       throw new CallSDKError(ErrorCode.INVALID_URI, 'Invalid URI format', { uri: targetUri });
-    }
-
-    if (this.audioManager && !this.audioManager.hasValidInputStream()) {
-      console.warn('No valid input stream available, call may not transmit audio');
     }
 
     const callId = options.callId || this.generateCallId();
@@ -127,8 +136,8 @@ export class CallManager extends EventEmitter {
     this.setupInvitationEventHandlers(invitation, callSession);
   }
 
-  private setupInvitationEventHandlers(invitation: any, callSession: CallSession): void {
-    invitation.stateChange.addListener((state: any) => {
+  private setupInvitationEventHandlers(invitation: Invitation, callSession: CallSession): void {
+    invitation.stateChange.addListener((state: SessionState) => {
       switch (state) {
         case 'Established':
           callSession.state = CallState.Answered;
@@ -501,6 +510,7 @@ export class CallManager extends EventEmitter {
     inviter.stateChange.addListener((state) => {
       switch (state) {
         case 'Establishing':
+          this.setupRemoteAudio(inviter);
           if (callSession.state === CallState.Ringing) {
             this.emit('callRinging', {
               callId: callSession.callId,
@@ -512,7 +522,6 @@ export class CallManager extends EventEmitter {
         case 'Established':
           callSession.state = CallState.Answered;
           callSession.answerTime = Date.now();
-          this.setupRemoteAudio(inviter);
           this.emit('callAnswered', {
             callId: callSession.callId,
             targetUri: callSession.targetUri,
