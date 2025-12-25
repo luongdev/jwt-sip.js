@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIP.js SDK - Full Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+
+    .header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .card h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      font-size: 1.5em;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-success {
+      background: #48bb78;
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #38a169;
+    }
+
+    .btn-danger {
+      background: #f56565;
+      color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #e53e3e;
+    }
+
+    .btn-warning {
+      background: #ed8936;
+      color: white;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: #dd6b20;
+    }
+
+    .btn-secondary {
+      background: #718096;
+      color: white;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #4a5568;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .status-disconnected {
+      background: #fed7d7;
+      color: #c53030;
+    }
+
+    .status-connecting {
+      background: #feebc8;
+      color: #c05621;
+    }
+
+    .status-connected {
+      background: #c6f6d5;
+      color: #276749;
+    }
+
+    .status-registered {
+      background: #bee3f8;
+      color: #2c5282;
+    }
+
+    .call-info {
+      background: #f7fafc;
+      padding: 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+    }
+
+    .call-info-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .call-info-label {
+      font-weight: 600;
+      color: #4a5568;
+    }
+
+    .call-info-value {
+      color: #2d3748;
+    }
+
+    .event-log {
+      background: #1a202c;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 6px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    .event-log-item {
+      margin-bottom: 8px;
+      padding: 8px;
+      border-left: 3px solid #667eea;
+      background: rgba(102, 126, 234, 0.1);
+    }
+
+    .event-log-time {
+      color: #a0aec0;
+      margin-right: 8px;
+    }
+
+    .event-log-type {
+      color: #667eea;
+      font-weight: 600;
+      margin-right: 8px;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .volume-control input[type="range"] {
+      flex: 1;
+    }
+
+    .volume-value {
+      min-width: 40px;
+      text-align: right;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .incoming-call-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .incoming-call-modal.active {
+      display: flex;
+    }
+
+    .incoming-call-content {
+      background: white;
+      padding: 32px;
+      border-radius: 12px;
+      text-align: center;
+      max-width: 400px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .incoming-call-content h3 {
+      color: #667eea;
+      margin-bottom: 16px;
+      font-size: 1.8em;
+    }
+
+    .incoming-call-content p {
+      color: #4a5568;
+      margin-bottom: 24px;
+      font-size: 1.2em;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .full-width {
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎯 SIP.js SDK Full Demo</h1>
+      <p>Complete VoIP functionality demonstration</p>
+    </div>
+
+    <div class="grid">
+      <!-- SDK Configuration -->
+      <div class="card">
+        <h2>📡 SDK Configuration</h2>
+        <div id="sdkStatus" class="status status-disconnected">
+          Disconnected
+        </div>
+        <div class="form-group">
+          <label>Server URL</label>
+          <input type="text" id="serverUrl" value="wss://your-sip-server.com" placeholder="wss://server:port">
+        </div>
+        <div class="form-group">
+          <label>App ID</label>
+          <input type="text" id="appId" value="your-app-id" placeholder="Application ID">
+        </div>
+        <div class="form-group">
+          <label>Secret</label>
+          <input type="password" id="secret" value="your-secret" placeholder="Application Secret">
+        </div>
+        <div class="form-group">
+          <label>Log Level</label>
+          <select id="logLevel">
+            <option value="error">Error</option>
+            <option value="warn" selected>Warn</option>
+            <option value="info">Info</option>
+            <option value="debug">Debug</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="initBtn" onclick="initializeSDK()">Initialize SDK</button>
+      </div>
+
+      <!-- Registration -->
+      <div class="card">
+        <h2>🔐 Registration</h2>
+        <div class="form-group">
+          <label>Extension</label>
+          <input type="text" id="extension" value="1001" placeholder="1001">
+        </div>
+        <div class="form-group">
+          <label>Domain</label>
+          <input type="text" id="domain" value="your-domain.com" placeholder="sip.example.com">
+        </div>
+        <div class="form-group">
+          <label>JWT Token</label>
+          <input type="text" id="token" value="your-jwt-token" placeholder="JWT Token">
+        </div>
+        <div class="button-group">
+          <button class="btn btn-success" id="registerBtn" onclick="register()" disabled>Register</button>
+          <button class="btn btn-danger" id="unregisterBtn" onclick="unregister()" disabled>Unregister</button>
+        </div>
+      </div>
+
+      <!-- Outbound Call -->
+      <div class="card">
+        <h2>📞 Outbound Call</h2>
+        <div class="form-group">
+          <label>Target URI</label>
+          <input type="text" id="targetUri" value="sip:1002@your-domain.com" placeholder="sip:user@domain or +1234567890">
+        </div>
+        <div class="form-group">
+          <label>DID (Optional)</label>
+          <input type="text" id="did" placeholder="Caller ID">
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="trace"> Enable Trace
+          </label>
+        </div>
+        <button class="btn btn-primary" id="callBtn" onclick="makeCall()" disabled>Make Call</button>
+      </div>
+
+      <!-- Call Control -->
+      <div class="card">
+        <h2>🎛️ Call Control</h2>
+        <div id="callInfo" class="call-info" style="display: none;">
+          <div class="call-info-item">
+            <span class="call-info-label">Call ID:</span>
+            <span class="call-info-value" id="callId">-</span>
+          </div>
+          <div class="call-info-item">
+            <span class="call-info-label">State:</span>
+            <span class="call-info-value" id="callState">-</span>
+          </div>
+          <div class="call-info-item">
+            <span class="call-info-label">Duration:</span>
+            <span class="call-info-value" id="callDuration">00:00</span>
+          </div>
+        </div>
+        <div class="button-group">
+          <button class="btn btn-danger" id="hangupBtn" onclick="hangup()" disabled>Hangup</button>
+          <button class="btn btn-warning" id="holdBtn" onclick="hold()" disabled>Hold</button>
+          <button class="btn btn-warning" id="unholdBtn" onclick="unhold()" disabled>Unhold</button>
+          <button class="btn btn-secondary" id="muteBtn" onclick="mute()" disabled>Mute</button>
+          <button class="btn btn-secondary" id="unmuteBtn" onclick="unmute()" disabled>Unmute</button>
+        </div>
+      </div>
+
+      <!-- Transfer -->
+      <div class="card">
+        <h2>🔄 Transfer</h2>
+        <div class="form-group">
+          <label>Transfer Target</label>
+          <input type="text" id="transferTarget" value="sip:1003@your-domain.com" placeholder="sip:user@domain">
+        </div>
+        <button class="btn btn-warning" id="transferBtn" onclick="transfer()" disabled>Blind Transfer</button>
+      </div>
+
+      <!-- Audio Control -->
+      <div class="card">
+        <h2>🔊 Audio Control</h2>
+        <div class="volume-control">
+          <label>Input Volume:</label>
+          <input type="range" id="inputVolume" min="0" max="100" value="100" oninput="setInputVolume(this.value)">
+          <span class="volume-value" id="inputVolumeValue">100%</span>
+        </div>
+        <div class="volume-control">
+          <label>Output Volume:</label>
+          <input type="range" id="outputVolume" min="0" max="100" value="100" oninput="setOutputVolume(this.value)">
+          <span class="volume-value" id="outputVolumeValue">100%</span>
+        </div>
+        <div class="form-group">
+          <label>Audio Status</label>
+          <div id="audioStatus" style="padding: 8px; background: #f7fafc; border-radius: 4px; font-size: 14px;">
+            Not initialized
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="card full-width">
+      <h2>📋 Event Log</h2>
+      <button class="btn btn-secondary" onclick="clearLog()" style="margin-bottom: 12px;">Clear Log</button>
+      <div id="eventLog" class="event-log"></div>
+    </div>
+  </div>
+
+  <!-- Incoming Call Modal -->
+  <div id="incomingCallModal" class="incoming-call-modal">
+    <div class="incoming-call-content">
+      <h3>📞 Incoming Call</h3>
+      <p id="incomingCallFrom">From: Unknown</p>
+      <div class="button-group">
+        <button class="btn btn-success" onclick="acceptCall()">Accept</button>
+        <button class="btn btn-danger" onclick="rejectCall()">Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { CallSDK } from '../dist/index.es.js';
+
+    let sdk = null;
+    let callDurationInterval = null;
+    let callStartTime = null;
+
+    window.CallSDK = CallSDK;
+    window.sdk = sdk;
+
+    window.initializeSDK = async function() {
+      try {
+        const config = {
+          serverUrl: document.getElementById('serverUrl').value,
+          appId: document.getElementById('appId').value,
+          secret: document.getElementById('secret').value,
+          logLevel: document.getElementById('logLevel').value
+        };
+
+        logEvent('info', 'Initializing SDK...', config);
+        
+        sdk = CallSDK.getInstance(config);
+        window.sdk = sdk;
+
+        setupEventListeners();
+
+        document.getElementById('sdkStatus').className = 'status status-connected';
+        document.getElementById('sdkStatus').textContent = 'Connected';
+        document.getElementById('initBtn').disabled = true;
+        document.getElementById('registerBtn').disabled = false;
+
+        updateAudioStatus();
+
+        logEvent('success', 'SDK initialized successfully');
+      } catch (error) {
+        logEvent('error', 'SDK initialization failed', error);
+        alert('Failed to initialize SDK: ' + error.message);
+      }
+    };
+
+    window.register = async function() {
+      try {
+        const extension = document.getElementById('extension').value;
+        const domain = document.getElementById('domain').value;
+        const token = document.getElementById('token').value;
+
+        logEvent('info', 'Registering...', { extension, domain });
+
+        await sdk.register(extension, domain, token);
+
+        logEvent('success', 'Registration successful');
+      } catch (error) {
+        logEvent('error', 'Registration failed', error);
+        alert('Registration failed: ' + error.message);
+      }
+    };
+
+    window.unregister = async function() {
+      try {
+        logEvent('info', 'Unregistering...');
+        await sdk.unregister();
+        logEvent('success', 'Unregistered successfully');
+      } catch (error) {
+        logEvent('error', 'Unregister failed', error);
+      }
+    };
+
+    window.makeCall = async function() {
+      try {
+        const targetUri = document.getElementById('targetUri').value;
+        const did = document.getElementById('did').value;
+        const trace = document.getElementById('trace').checked;
+
+        const options = {};
+        if (did) options.did = did;
+        if (trace) options.trace = true;
+
+        logEvent('info', 'Making call...', { targetUri, options });
+
+        const callSession = await sdk.makeCall(targetUri, options);
+
+        logEvent('success', 'Call initiated', callSession);
+      } catch (error) {
+        logEvent('error', 'Make call failed', error);
+        alert('Failed to make call: ' + error.message);
+      }
+    };
+
+    window.hangup = async function() {
+      try {
+        logEvent('info', 'Hanging up...');
+        await sdk.hangup();
+      } catch (error) {
+        logEvent('error', 'Hangup failed', error);
+      }
+    };
+
+    window.hold = async function() {
+      try {
+        logEvent('info', 'Holding call...');
+        await sdk.hold();
+      } catch (error) {
+        logEvent('error', 'Hold failed', error);
+      }
+    };
+
+    window.unhold = async function() {
+      try {
+        logEvent('info', 'Unholding call...');
+        await sdk.unhold();
+      } catch (error) {
+        logEvent('error', 'Unhold failed', error);
+      }
+    };
+
+    window.mute = async function() {
+      try {
+        logEvent('info', 'Muting call...');
+        await sdk.mute();
+      } catch (error) {
+        logEvent('error', 'Mute failed', error);
+      }
+    };
+
+    window.unmute = async function() {
+      try {
+        logEvent('info', 'Unmuting call...');
+        await sdk.unmute();
+      } catch (error) {
+        logEvent('error', 'Unmute failed', error);
+      }
+    };
+
+    window.transfer = async function() {
+      try {
+        const transferTarget = document.getElementById('transferTarget').value;
+        logEvent('info', 'Transferring call...', { transferTarget });
+        await sdk.blindTransfer(transferTarget);
+      } catch (error) {
+        logEvent('error', 'Transfer failed', error);
+        alert('Transfer failed: ' + error.message);
+      }
+    };
+
+    window.setInputVolume = function(value) {
+      if (sdk) {
+        sdk.setInputVolume(value / 100);
+        document.getElementById('inputVolumeValue').textContent = value + '%';
+      }
+    };
+
+    window.setOutputVolume = function(value) {
+      if (sdk) {
+        sdk.setOutputVolume(value / 100);
+        document.getElementById('outputVolumeValue').textContent = value + '%';
+      }
+    };
+
+    window.acceptCall = function() {
+      logEvent('info', 'Accept call not yet implemented');
+      document.getElementById('incomingCallModal').classList.remove('active');
+    };
+
+    window.rejectCall = function() {
+      logEvent('info', 'Reject call not yet implemented');
+      document.getElementById('incomingCallModal').classList.remove('active');
+    };
+
+    window.clearLog = function() {
+      document.getElementById('eventLog').innerHTML = '';
+    };
+
+    function setupEventListeners() {
+      sdk.on('registered', (data) => {
+        logEvent('registered', 'Registered', data);
+        document.getElementById('sdkStatus').className = 'status status-registered';
+        document.getElementById('sdkStatus').textContent = 'Registered';
+        document.getElementById('registerBtn').disabled = true;
+        document.getElementById('unregisterBtn').disabled = false;
+        document.getElementById('callBtn').disabled = false;
+      });
+
+      sdk.on('unregistered', (data) => {
+        logEvent('unregistered', 'Unregistered', data);
+        document.getElementById('sdkStatus').className = 'status status-connected';
+        document.getElementById('sdkStatus').textContent = 'Connected';
+        document.getElementById('registerBtn').disabled = false;
+        document.getElementById('unregisterBtn').disabled = true;
+        document.getElementById('callBtn').disabled = true;
+      });
+
+      sdk.on('callCreated', (data) => {
+        logEvent('callCreated', 'Call Created', data);
+        updateCallInfo(data);
+        enableCallControls(true);
+      });
+
+      sdk.on('callRinging', (data) => {
+        logEvent('callRinging', 'Call Ringing', data);
+        updateCallState('Ringing');
+      });
+
+      sdk.on('callAnswered', (data) => {
+        logEvent('callAnswered', 'Call Answered', data);
+        updateCallState('Answered');
+        startCallDuration();
+      });
+
+      sdk.on('callEnded', (data) => {
+        logEvent('callEnded', 'Call Ended', data);
+        updateCallState('Ended');
+        enableCallControls(false);
+        stopCallDuration();
+      });
+
+      sdk.on('callFailed', (data) => {
+        logEvent('callFailed', 'Call Failed', data);
+        updateCallState('Failed');
+        enableCallControls(false);
+        stopCallDuration();
+      });
+
+      sdk.on('callHeld', (data) => {
+        logEvent('callHeld', 'Call Held', data);
+        updateCallState('Held');
+        document.getElementById('holdBtn').disabled = true;
+        document.getElementById('unholdBtn').disabled = false;
+      });
+
+      sdk.on('callResumed', (data) => {
+        logEvent('callResumed', 'Call Resumed', data);
+        updateCallState('Answered');
+        document.getElementById('holdBtn').disabled = false;
+        document.getElementById('unholdBtn').disabled = true;
+      });
+
+      sdk.on('callMuted', (data) => {
+        logEvent('callMuted', 'Call Muted', data);
+        document.getElementById('muteBtn').disabled = true;
+        document.getElementById('unmuteBtn').disabled = false;
+      });
+
+      sdk.on('callUnmuted', (data) => {
+        logEvent('callUnmuted', 'Call Unmuted', data);
+        document.getElementById('muteBtn').disabled = false;
+        document.getElementById('unmuteBtn').disabled = true;
+      });
+
+      sdk.on('transferInitiated', (data) => {
+        logEvent('transferInitiated', 'Transfer Initiated', data);
+      });
+
+      sdk.on('transferSucceeded', (data) => {
+        logEvent('transferSucceeded', 'Transfer Succeeded', data);
+      });
+
+      sdk.on('transferFailed', (data) => {
+        logEvent('transferFailed', 'Transfer Failed', data);
+      });
+
+      sdk.on('incomingCall', (data) => {
+        logEvent('incomingCall', 'Incoming Call', data);
+        document.getElementById('incomingCallFrom').textContent = 'From: ' + (data.from || 'Unknown');
+        document.getElementById('incomingCallModal').classList.add('active');
+      });
+    }
+
+    function updateCallInfo(data) {
+      document.getElementById('callInfo').style.display = 'block';
+      document.getElementById('callId').textContent = data.callId || '-';
+      document.getElementById('callState').textContent = 'Created';
+    }
+
+    function updateCallState(state) {
+      document.getElementById('callState').textContent = state;
+    }
+
+    function enableCallControls(enabled) {
+      document.getElementById('hangupBtn').disabled = !enabled;
+      document.getElementById('holdBtn').disabled = !enabled;
+      document.getElementById('unholdBtn').disabled = true;
+      document.getElementById('muteBtn').disabled = !enabled;
+      document.getElementById('unmuteBtn').disabled = true;
+      document.getElementById('transferBtn').disabled = !enabled;
+      document.getElementById('callBtn').disabled = enabled;
+    }
+
+    function startCallDuration() {
+      callStartTime = Date.now();
+      callDurationInterval = setInterval(() => {
+        const duration = Math.floor((Date.now() - callStartTime) / 1000);
+        const minutes = Math.floor(duration / 60).toString().padStart(2, '0');
+        const seconds = (duration % 60).toString().padStart(2, '0');
+        document.getElementById('callDuration').textContent = `${minutes}:${seconds}`;
+      }, 1000);
+    }
+
+    function stopCallDuration() {
+      if (callDurationInterval) {
+        clearInterval(callDurationInterval);
+        callDurationInterval = null;
+      }
+    }
+
+    function updateAudioStatus() {
+      if (!sdk) return;
+      
+      const hasInput = sdk.hasValidInputStream();
+      const tracks = sdk.getInputStreamTracks();
+      const status = hasInput 
+        ? `✅ Ready (${tracks.length} track${tracks.length !== 1 ? 's' : ''})`
+        : '⚠️ No input stream';
+      
+      document.getElementById('audioStatus').textContent = status;
+    }
+
+    function logEvent(type, message, data) {
+      const log = document.getElementById('eventLog');
+      const time = new Date().toLocaleTimeString();
+      const item = document.createElement('div');
+      item.className = 'event-log-item';
+      
+      let content = `<span class="event-log-time">[${time}]</span>`;
+      content += `<span class="event-log-type">${type.toUpperCase()}</span>`;
+      content += message;
+      
+      if (data) {
+        content += `<br><pre style="margin-top: 4px; opacity: 0.8;">${JSON.stringify(data, null, 2)}</pre>`;
+      }
+      
+      item.innerHTML = content;
+      log.insertBefore(item, log.firstChild);
+      
+      if (log.children.length > 50) {
+        log.removeChild(log.lastChild);
+      }
+    }
+
+    window.logEvent = logEvent;
+  </script>
+</body>
+</html>
