@@ -12,13 +12,9 @@ export default defineConfig(({ mode }) => {
         formats: ['es', 'umd']
       },
       rollupOptions: {
-        external: ['sip.js', 'jose'],
+        external: [],
         output: {
-          globals: {
-            'sip.js': 'SIP',
-            'uuid': 'uuid',
-            'jose': 'jose'
-          }
+          globals: {}
         }
       },
       sourcemap: isDev,
