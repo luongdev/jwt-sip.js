@@ -109,6 +109,8 @@ export class AudioManager extends EventEmitter {
       throw new Error('AudioManager not properly initialized');
     }
 
+    this.disconnectRemoteAudio();
+
     try {
       this.remoteAudioElement = document.createElement('audio');
       this.remoteAudioElement.srcObject = remoteStream;
