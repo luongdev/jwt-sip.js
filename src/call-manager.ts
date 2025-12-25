@@ -81,6 +81,8 @@ export class CallManager extends EventEmitter {
       const inviter = new Inviter(this.userAgent, targetURI, inviterOptions);
       this.currentSession = inviter;
       this.setupInviterEventHandlers(inviter, callSession);
+      
+      callSession.state = CallState.Ringing;
       await inviter.invite();
       return callSession;
     } catch (error) {
@@ -436,12 +438,13 @@ export class CallManager extends EventEmitter {
     inviter.stateChange.addListener((state) => {
       switch (state) {
         case 'Establishing':
-          callSession.state = CallState.Ringing;
-          this.emit('callRinging', {
-            callId: callSession.callId,
-            targetUri: callSession.targetUri,
-            timestamp: Date.now()
-          });
+          if (callSession.state === CallState.Ringing) {
+            this.emit('callRinging', {
+              callId: callSession.callId,
+              targetUri: callSession.targetUri,
+              timestamp: Date.now()
+            });
+          }
           break;
         case 'Established':
           callSession.state = CallState.Answered;

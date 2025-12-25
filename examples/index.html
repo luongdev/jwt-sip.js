@@ -325,7 +325,7 @@
         </div>
         <div class="form-group">
           <label>Server URL</label>
-          <input type="text" id="serverUrl" value="wss://your-sip-server.com" placeholder="wss://server:port">
+          <input type="text" id="serverUrl" value="ws://103.162.20.37:7080" placeholder="wss://server:port">
         </div>
         <div class="form-group">
           <label>App ID</label>
@@ -356,7 +356,7 @@
         </div>
         <div class="form-group">
           <label>Domain</label>
-          <input type="text" id="domain" value="your-domain.com" placeholder="sip.example.com">
+          <input type="text" id="domain" value="luongdev.me" placeholder="sip.example.com">
         </div>
         <div class="form-group">
           <label>JWT Token</label>
@@ -373,7 +373,7 @@
         <h2>📞 Outbound Call</h2>
         <div class="form-group">
           <label>Target URI</label>
-          <input type="text" id="targetUri" value="sip:1002@your-domain.com" placeholder="sip:user@domain or +1234567890">
+          <input type="text" id="targetUri" value="sip:1002@luongdev.me" placeholder="sip:user@domain or +1234567890">
         </div>
         <div class="form-group">
           <label>DID (Optional)</label>
@@ -418,7 +418,7 @@
         <h2>🔄 Transfer</h2>
         <div class="form-group">
           <label>Transfer Target</label>
-          <input type="text" id="transferTarget" value="sip:1003@your-domain.com" placeholder="sip:user@domain">
+          <input type="text" id="transferTarget" value="sip:1003@luongdev.me" placeholder="sip:user@domain">
         </div>
         <button class="btn btn-warning" id="transferBtn" disabled>Blind Transfer</button>
       </div>
@@ -481,6 +481,22 @@
           logLevel: document.getElementById('logLevel').value
         };
 
+        logEvent('info', 'Requesting microphone access...');
+        
+        // Request microphone access first
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+        
+        logEvent('success', 'Microphone access granted');
+        
+        // Add the audio stream to config
+        config.audioInputStream = stream;
+
         logEvent('info', 'Initializing SDK...', config);
         
         sdk = CallSDK.getInstance(config);
@@ -492,7 +508,8 @@
         document.getElementById('initBtn').disabled = true;
         document.getElementById('registerBtn').disabled = false;
 
-        updateAudioStatus();
+        // Update audio status after a short delay to ensure initialization is complete
+        setTimeout(() => updateAudioStatus(), 100);
 
         logEvent('success', 'SDK initialized successfully');
       } catch (error) {
@@ -540,9 +557,7 @@
 
         logEvent('info', 'Making call...', { targetUri, options });
 
-        const callSession = await sdk.makeCall(targetUri, options);
-
-        logEvent('success', 'Call initiated', callSession);
+        await sdk.makeCall(targetUri, options);
       } catch (error) {
         logEvent('error', 'Make call failed', error);
         alert('Failed to make call: ' + error.message);
@@ -656,6 +671,7 @@
         logEvent('callCreated', 'Call Created', data);
         updateCallInfo(data);
         enableCallControls(true);
+        updateAudioStatus();
       });
 
       sdk.on('callRinging', (data) => {
@@ -667,6 +683,7 @@
         logEvent('callAnswered', 'Call Answered', data);
         updateCallState('Answered');
         startCallDuration();
+        updateAudioStatus();
       });
 
       sdk.on('callEnded', (data) => {
@@ -725,6 +742,11 @@
         logEvent('incomingCall', 'Incoming Call', data);
         document.getElementById('incomingCallFrom').textContent = 'From: ' + (data.from || 'Unknown');
         document.getElementById('incomingCallModal').classList.add('active');
+      });
+      
+      sdk.on('audioInputFailed', (data) => {
+        logEvent('audioInputFailed', 'Audio Input Failed', data);
+        updateAudioStatus();
       });
     }
 

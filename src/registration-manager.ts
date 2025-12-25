@@ -3,8 +3,9 @@ import { v7 as uuidv7 } from 'uuid';
 import { RegistrationState } from './enums';
 import type { JwtPayload, RegistrationOptions } from './types';
 import { TokenDigestAuth } from './token-digest-auth';
+import { EventEmitter } from './event-emitter';
 
-export class RegistrationManager {
+export class RegistrationManager extends EventEmitter {
   private userAgent: UserAgent | null = null;
   private registerer: Registerer | null = null;
   private registrationState: RegistrationState = RegistrationState.Unregistered;
@@ -15,6 +16,7 @@ export class RegistrationManager {
   private options: RegistrationOptions;
 
   constructor(userAgent?: UserAgent, options?: RegistrationOptions) {
+    super();
     this.userAgent = userAgent || null;
     this.options = options || {};
   }
@@ -83,6 +85,9 @@ export class RegistrationManager {
     try {
       await this.registerer.unregister();
       this.registrationState = RegistrationState.Unregistered;
+      this.emit('unregistered', {
+        timestamp: Date.now()
+      });
     } catch (error) {
       throw new Error(`Unregistration failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -186,18 +191,26 @@ export class RegistrationManager {
   }
 
   private emitRegisteredEvent(): void {
-    // TODO: Implement event emission when EventEmitter is available
-    console.log('Registration successful');
+    this.emit('registered', {
+      timestamp: Date.now(),
+      expires: this.options.expires || 3600
+    });
   }
 
   private emitRegistrationForbiddenEvent(): void {
-    // TODO: Implement event emission when EventEmitter is available
-    console.log('Registration forbidden');
+    this.emit('registrationForbidden', {
+      statusCode: 403,
+      reason: 'Forbidden',
+      timestamp: Date.now()
+    });
   }
 
   private emitRegistrationFailedEvent(): void {
-    // TODO: Implement event emission when EventEmitter is available
-    console.log('Registration failed');
+    this.emit('registrationFailed', {
+      statusCode: 500,
+      reason: 'Registration failed',
+      timestamp: Date.now()
+    });
   }
 
   private validateJwtToken(token: string): JwtPayload | null {

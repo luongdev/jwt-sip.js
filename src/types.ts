@@ -48,6 +48,27 @@ export interface RegistrationOptions {
   expires?: number;
 }
 
+export interface RegistrationEventData {
+  timestamp: number;
+}
+
+export interface RegisteredEventData extends RegistrationEventData {
+  expires: number;
+}
+
+export interface UnregisteredEventData extends RegistrationEventData {
+}
+
+export interface RegistrationForbiddenEventData extends RegistrationEventData {
+  statusCode: number;
+  reason: string;
+}
+
+export interface RegistrationFailedEventData extends RegistrationEventData {
+  statusCode: number;
+  reason: string;
+}
+
 export interface CallEventData {
   callId: string;
   targetUri?: string;

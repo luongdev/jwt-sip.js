@@ -255,6 +255,11 @@ export class CallSDK extends EventEmitter {
   }
 
   private setupEventForwarding(): void {
+    this.registrationManager.on('registered', (data) => this.emit('registered', data));
+    this.registrationManager.on('unregistered', (data) => this.emit('unregistered', data));
+    this.registrationManager.on('registrationForbidden', (data) => this.emit('registrationForbidden', data));
+    this.registrationManager.on('registrationFailed', (data) => this.emit('registrationFailed', data));
+    
     this.callManager.on('callCreated', (data) => this.emit('callCreated', data));
     this.callManager.on('callRinging', (data) => this.emit('callRinging', data));
     this.callManager.on('callAnswered', (data) => this.emit('callAnswered', data));
