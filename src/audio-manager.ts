@@ -109,6 +109,8 @@ export class AudioManager extends EventEmitter {
       throw new Error('AudioManager not properly initialized');
     }
 
+    console.log('[AudioManager] connectRemoteAudio called, stream tracks:', remoteStream.getTracks().length);
+
     this.disconnectRemoteAudio();
 
     try {
@@ -120,8 +122,34 @@ export class AudioManager extends EventEmitter {
       
       document.body.appendChild(this.remoteAudioElement);
       
-      await this.remoteAudioElement.play();
+      console.log('[AudioManager] Audio element created and appended, attempting play...');
+      
+      try {
+        await this.remoteAudioElement.play();
+        console.log('[AudioManager] Audio element playing successfully');
+      } catch (playError) {
+        console.error('[AudioManager] Play failed, retrying with user interaction:', playError);
+        
+        const retryPlay = async () => {
+          if (this.remoteAudioElement) {
+            try {
+              await this.remoteAudioElement.play();
+              console.log('[AudioManager] Audio element playing after retry');
+              document.removeEventListener('click', retryPlay);
+              document.removeEventListener('touchstart', retryPlay);
+            } catch (retryError) {
+              console.error('[AudioManager] Retry play failed:', retryError);
+            }
+          }
+        };
+        
+        document.addEventListener('click', retryPlay, { once: true });
+        document.addEventListener('touchstart', retryPlay, { once: true });
+        
+        throw playError;
+      }
     } catch (error) {
+      console.error('[AudioManager] connectRemoteAudio failed:', error);
       const failedEventData: AudioProcessingFailedEventData = {
         error: error instanceof Error ? error.message : 'Failed to connect remote audio',
         timestamp: Date.now()
@@ -132,7 +160,10 @@ export class AudioManager extends EventEmitter {
   }
 
   disconnectRemoteAudio(): void {
+    console.log('[AudioManager] disconnectRemoteAudio called');
+    
     if (this.remoteAudioElement) {
+      console.log('[AudioManager] Cleaning up audio element');
       this.remoteAudioElement.pause();
       this.remoteAudioElement.srcObject = null;
       if (this.remoteAudioElement.parentNode) {
@@ -142,9 +173,12 @@ export class AudioManager extends EventEmitter {
     }
     
     if (this.remoteMediaSource) {
+      console.log('[AudioManager] Disconnecting media source');
       this.remoteMediaSource.disconnect();
       this.remoteMediaSource = null;
     }
+    
+    console.log('[AudioManager] Remote audio disconnected');
   }
 
   setInputVolume(volume: number): void {

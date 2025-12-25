@@ -541,6 +541,8 @@ export class CallManager extends EventEmitter {
   }
 
   private setupRemoteAudio(session: Session): void {
+    console.log('[CallManager] setupRemoteAudio called');
+    
     if (!this.audioManager) {
       console.warn('AudioManager not available, using default SIP.js audio handling');
       this.setupDefaultAudio(session);
@@ -553,29 +555,35 @@ export class CallManager extends EventEmitter {
         const peerConnection = sessionDescriptionHandler.peerConnection;
         console.log('Setting up remote audio, peer connection state:', peerConnection.connectionState);
         
-        const remoteStream = new MediaStream();
-        const receivers = peerConnection.getReceivers();
-        
-        console.log('Found receivers:', receivers.length);
-        
-        receivers.forEach((receiver: RTCRtpReceiver) => {
-          if (receiver.track && receiver.track.kind === 'audio') {
-            console.log('Adding remote audio track:', receiver.track.id);
-            remoteStream.addTrack(receiver.track);
-          }
-        });
-
-        if (remoteStream.getTracks().length > 0) {
-          console.log('Connecting remote audio with', remoteStream.getTracks().length, 'tracks');
-          this.audioManager.connectRemoteAudio(remoteStream).catch((error: Error) => {
-            console.error('Failed to connect remote audio, falling back to default:', error);
-            this.setupDefaultAudio(session);
-          });
-        } else {
-          console.warn('No remote audio tracks found, setting up track listener');
+        const setupAudioFromReceivers = () => {
+          const remoteStream = new MediaStream();
+          const receivers = peerConnection.getReceivers();
           
-          peerConnection.addEventListener('track', (event: RTCTrackEvent) => {
-            console.log('Track event received:', event.track.kind);
+          console.log('Found receivers:', receivers.length);
+          
+          receivers.forEach((receiver: RTCRtpReceiver) => {
+            if (receiver.track && receiver.track.kind === 'audio') {
+              console.log('Adding remote audio track:', receiver.track.id, 'enabled:', receiver.track.enabled, 'readyState:', receiver.track.readyState);
+              remoteStream.addTrack(receiver.track);
+            }
+          });
+
+          if (remoteStream.getTracks().length > 0) {
+            console.log('Connecting remote audio with', remoteStream.getTracks().length, 'tracks');
+            this.audioManager.connectRemoteAudio(remoteStream).catch((error: Error) => {
+              console.error('Failed to connect remote audio, falling back to default:', error);
+              this.setupDefaultAudio(session);
+            });
+            return true;
+          }
+          return false;
+        };
+
+        if (!setupAudioFromReceivers()) {
+          console.warn('No remote audio tracks found yet, setting up track listener');
+          
+          const trackHandler = (event: RTCTrackEvent) => {
+            console.log('Track event received:', event.track.kind, event.track.id);
             if (event.track.kind === 'audio') {
               const stream = new MediaStream([event.track]);
               this.audioManager.connectRemoteAudio(stream).catch((error: Error) => {
@@ -583,7 +591,9 @@ export class CallManager extends EventEmitter {
                 this.setupDefaultAudio(session);
               });
             }
-          });
+          };
+          
+          peerConnection.addEventListener('track', trackHandler);
         }
       } else {
         console.warn('No peer connection available, using default audio');
