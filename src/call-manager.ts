@@ -98,6 +98,69 @@ export class CallManager extends EventEmitter {
     }
   }
 
+  handleIncomingInvitation(invitation: Invitation): void {
+    const callId = invitation.id;
+    const targetUri = invitation.remoteIdentity.uri.toString();
+    const timeNow = Date.now();
+
+    const callSession: CallSession = {
+      callId,
+      targetUri,
+      state: CallState.Created,
+      direction: 'inbound',
+      startTime: timeNow,
+      isMuted: false,
+      isHeld: false
+    };
+
+    this.currentCall = callSession;
+    this.currentSession = invitation;
+
+    const eventData: CallCreatedEventData = {
+      callId,
+      targetUri,
+      direction: 'inbound',
+      timestamp: timeNow,
+    };
+    this.emit('callCreated', eventData);
+
+    this.setupInvitationEventHandlers(invitation, callSession);
+  }
+
+  private setupInvitationEventHandlers(invitation: any, callSession: CallSession): void {
+    invitation.stateChange.addListener((state: any) => {
+      switch (state) {
+        case 'Established':
+          callSession.state = CallState.Answered;
+          callSession.answerTime = Date.now();
+          this.setupRemoteAudio(invitation);
+          this.emit('callAnswered', {
+            callId: callSession.callId,
+            targetUri: callSession.targetUri,
+            timestamp: Date.now()
+          });
+          break;
+        case 'Terminated':
+          callSession.state = CallState.Ended;
+          callSession.endTime = Date.now();
+          this.cleanupRemoteAudio();
+          const duration = callSession.answerTime ? 
+            callSession.endTime - callSession.answerTime : undefined;
+          
+          const endedEventData: CallEndedEventData = {
+            callId: callSession.callId,
+            targetUri: callSession.targetUri,
+            timestamp: Date.now(),
+            duration
+          };
+          this.emit('callEnded', endedEventData);
+          this.currentCall = null;
+          this.currentSession = null;
+          break;
+      }
+    });
+  }
+
   getCurrentCall(): CallSession | null {
     return this.currentCall;
   }

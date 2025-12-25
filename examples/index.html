@@ -635,13 +635,21 @@
     }
 
     function acceptCall() {
-      logEvent('info', 'Accept call not yet implemented');
-      document.getElementById('incomingCallModal').classList.remove('active');
+      sdk.acceptCall().then(() => {
+        logEvent('success', 'Call accepted');
+        document.getElementById('incomingCallModal').classList.remove('active');
+      }).catch(error => {
+        logEvent('error', 'Failed to accept call', error);
+      });
     }
 
     function rejectCall() {
-      logEvent('info', 'Reject call not yet implemented');
-      document.getElementById('incomingCallModal').classList.remove('active');
+      sdk.rejectCall().then(() => {
+        logEvent('info', 'Call rejected');
+        document.getElementById('incomingCallModal').classList.remove('active');
+      }).catch(error => {
+        logEvent('error', 'Failed to reject call', error);
+      });
     }
 
     function clearLog() {
@@ -670,7 +678,14 @@
       sdk.on('callCreated', (data) => {
         logEvent('callCreated', 'Call Created', data);
         updateCallInfo(data);
-        enableCallControls(true);
+        
+        if (data.direction === 'inbound') {
+          document.getElementById('incomingCallFrom').textContent = 'From: ' + (data.targetUri || 'Unknown');
+          document.getElementById('incomingCallModal').classList.add('active');
+        } else {
+          enableCallControls(true);
+        }
+        
         updateAudioStatus();
       });
 
@@ -738,12 +753,6 @@
         logEvent('transferFailed', 'Transfer Failed', data);
       });
 
-      sdk.on('incomingCall', (data) => {
-        logEvent('incomingCall', 'Incoming Call', data);
-        document.getElementById('incomingCallFrom').textContent = 'From: ' + (data.from || 'Unknown');
-        document.getElementById('incomingCallModal').classList.add('active');
-      });
-      
       sdk.on('audioInputFailed', (data) => {
         logEvent('audioInputFailed', 'Audio Input Failed', data);
         updateAudioStatus();

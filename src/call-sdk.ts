@@ -6,7 +6,7 @@ import { AudioManager } from './audio-manager';
 import { EventEmitter } from './event-emitter';
 import { createMediaStreamFactory } from './media-stream-factory';
 import { CallSDKError, ErrorCode } from './types';
-import { UserAgent } from 'sip.js';
+import { Invitation, UserAgent } from 'sip.js';
 import { 
   SessionDescriptionHandler, 
   defaultPeerConnectionConfiguration,
@@ -22,6 +22,8 @@ export class CallSDK extends EventEmitter {
   private userAgent: UserAgent | null = null;
   private isInitialized = false;
   private isDisposed = false;
+
+  private pendingInvitation: any = null;
 
   private constructor() {
     super();
@@ -154,6 +156,49 @@ export class CallSDK extends EventEmitter {
     return this.callManager.blindTransfer(targetUri);
   }
 
+  async acceptCall(): Promise<void> {
+    this.checkDisposed();
+    if (!this.isInitialized) {
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
+    }
+
+    if (!this.pendingInvitation) {
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No pending incoming call');
+    }
+
+    try {
+      await this.pendingInvitation.accept({
+        sessionDescriptionHandlerOptions: {
+          constraints: {
+            audio: true,
+            video: false
+          }
+        }
+      });
+      this.pendingInvitation = null;
+    } catch (error) {
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to accept call', { originalError: error });
+    }
+  }
+
+  async rejectCall(): Promise<void> {
+    this.checkDisposed();
+    if (!this.isInitialized) {
+      throw new CallSDKError(ErrorCode.SDK_NOT_INITIALIZED, 'SDK not initialized');
+    }
+
+    if (!this.pendingInvitation) {
+      throw new CallSDKError(ErrorCode.NO_ACTIVE_CALL, 'No pending incoming call');
+    }
+
+    try {
+      await this.pendingInvitation.reject();
+      this.pendingInvitation = null;
+    } catch (error) {
+      throw new CallSDKError(ErrorCode.OPERATION_FAILED, 'Failed to reject call', { originalError: error });
+    }
+  }
+
   async updateInputStream(newStream: MediaStream): Promise<void> {
     this.checkDisposed();
     if (!this.isInitialized) {
@@ -254,6 +299,11 @@ export class CallSDK extends EventEmitter {
     }
   }
 
+  private handleIncomingCall(invitation: any): void {
+    this.pendingInvitation = invitation;
+    this.callManager.handleIncomingInvitation(invitation);
+  }
+
   private setupEventForwarding(): void {
     this.registrationManager.on('registered', (data) => this.emit('registered', data));
     this.registrationManager.on('unregistered', (data) => this.emit('unregistered', data));
@@ -315,10 +365,16 @@ export class CallSDK extends EventEmitter {
         },
         delegate: {
           onConnect: () => {
-            console.log('UserAgent connected');
+            this.emit('connected', { timestamp: Date.now() });
           },
           onDisconnect: (error?: Error) => {
-            console.log('UserAgent disconnected', error);
+            this.emit('disconnected', { 
+              timestamp: Date.now(),
+              error: error?.message 
+            });
+          },
+          onInvite: (invitation: Invitation) => {
+            this.handleIncomingCall(invitation);
           }
         },
       });
